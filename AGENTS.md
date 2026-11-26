@@ -2,7 +2,7 @@
 
 ## Scope and source of truth
 - This repository implements RustKore, a Rust reimplementation of OpenKore. The coordination service is separate; do not change it as part of software tasks.
-- Use the upstream commit pinned in README.md for reproducible behavioral comparisons. Record exact upstream paths, symbols and revisions for every compatibility claim.
+- Use the official OpenKore master branch as the moving research reference. At the start of every investigation, record the upstream repository, branch, exact commit SHA actually inspected, and observation date in the task deliverable or pull request. Include relevant source paths and symbols so the finding can be reproduced; never treat a historical SHA as a permanent project pin.
 - Preserve externally observable behavior by default. Document intentional deviations and evidence; do not claim parity without a test.
 - Keep the existing OpenKore control/, tables/ and fields/ formats as compatibility targets. Do not silently reinterpret options or require a new config format.
 - Do not import upstream or third-party source until licensing and attribution requirements have been established. Do not commit proprietary game assets, credentials, or personal data.
