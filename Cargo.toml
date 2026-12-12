@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = ["crates/ui-playground"]
+
+[workspace.package]
+edition = "2021"
+license = "UNLICENSED"
+rust-version = "1.85"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
