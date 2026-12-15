@@ -1,25 +1,27 @@
 # RustKore
 
-An independent, community-driven Rust reimplementation of [OpenKore](https://github.com/OpenKore/openkore), the custom Ragnarok Online client and automation framework.
+An independent Rust client for automation in authorized Ragnarok Online environments. The goal is progressive functional capability comparable to or better than [OpenKore](https://github.com/OpenKore/openkore), with an independent architecture.
 
 **Status: architecture and compatibility planning. No working client yet.**
 
 ## Goals
 
-- Preserve familiar OpenKore behavior, configuration and data formats wherever practical.
-- Improve correctness, performance, resource consumption and maintainability through measurement, not mechanical translation.
-- Support macOS (including Apple Silicon), Linux and Windows.
-- Keep game logic independent of the UI, collaboration service and any particular server emulator.
-- Build incrementally with deterministic tests and explicit compatibility boundaries.
+- Deliver a headless CLI for preparing, automating and supervising sessions.
+- Demonstrate autonomous combat in Prototype, a local hunting cycle in Alpha, and a complete logistics and resupply cycle in the MVP.
+- Use native YAML configuration. Legacy conversion, programmable macros, external plugins and the [Desktop](docs/desktop.md) are post-MVP.
+- Support macOS, Linux and Windows. The qualification matrix remains subject to D28.
+- Measure correctness, performance and resource usage under reproducible workloads.
 
 ## Development
 
-The coordination service is [RustKore](https://rustkore.boscv.workers.dev). This repository contains the software, not the coordination infrastructure.
+The [coordination workspace](https://rustkore.dev) is external to the client runtime. This repository contains the software and its versioned scope. No working client is claimed.
 
-Read [AGENTS.md](AGENTS.md) and [the initial roadmap](docs/roadmap.md) before contributing. Use a fork or task-specific branch, submit a pull request with test evidence, and follow the coordinator's task and review workflow. Do not commit credentials, personal game data or proprietary client assets.
+Read the [documentation index](docs/README.md), [architecture and scope](docs/architecture.md), [roadmap](docs/roadmap.md), [functional catalog](docs/feature-roadmap.json) and [AGENTS.md](AGENTS.md). Product and contract approvals are tracked in the workspace. A decision direction does not automatically approve its implementation details.
+
+Use a task-specific branch and independent review. Do not commit credentials, personal data or proprietary game assets. Public distribution requires D34 approval.
 
 ## Upstream
 
-Initial reference: OpenKore master at [1171c20ba22649da9f2923ca7ef0ffe6e9db9c55](https://github.com/OpenKore/openkore/tree/1171c20ba22649da9f2923ca7ef0ffe6e9db9c55). OpenKore is GPL version 2 with additional third-party notices in its LICENSE. Before importing or adapting code, establish the applicable license and attribution for each component. No upstream implementation has been imported yet.
+Research reference observed on 2026-12-15: OpenKore master at [d5594be8a106666ab7b507390011df57cb357638](https://github.com/OpenKore/openkore/tree/d5594be8a106666ab7b507390011df57cb357638). This observation is not a permanent pin. OpenKore is GPL version 2 with additional third-party notices in its LICENSE. Before importing or adapting code, establish the applicable license and attribution for each component. No upstream implementation has been imported yet.
 
 RustKore is not an official OpenKore release.

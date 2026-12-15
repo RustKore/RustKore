@@ -4,7 +4,7 @@
 
 ## Source and provenance
 
-- Catalog version: **1.0.1**
+- Catalog version: **1.2.0** (candidate)
 - Upstream repository: [https://github.com/OpenKore/openkore](https://github.com/OpenKore/openkore/tree/master)
 - Branch consulted: `master`
 - Exact master revision reviewed on 2026-11-26: [`a440c7fc842767f7e413b258f63acbd34425b000`](https://github.com/OpenKore/openkore/tree/a440c7fc842767f7e413b258f63acbd34425b000)
@@ -13,12 +13,14 @@
 - Protocol- or server-dependent requirements need integration evidence in an authorized environment. Do not infer unsupported server behavior from a generic packet or option name.
 - The structured JSON in this directory is the versioned source of feature scope. D1 stores current state, task associations, evidence, verifier identity, and state history.
 
+Desktop-only entries are optional post-MVP work. Their Stable grouping is for catalog navigation and does not gate the headless release. See [Desktop](desktop.md) for UI-00–UI-05 and optional evolutions.
+
 ## Release milestones
 
 | Order | ID | Milestone | Target version | Initial state | Objective |
 |---:|---|---|---|---|---|
 | 1 | `foundation` | Foundation | — | developing | Architecture, licensing, tests and foundations |
-| 2 | `prototype` | Prototype | v0.1 | planned | Connection, world interpretation and movement |
+| 2 | `prototype` | Prototype | v0.1 | planned | Connection, world interpretation, movement and basic combat |
 | 3 | `alpha` | Alpha | v0.2 | planned | First usable combat and gathering release |
 | 4 | `beta` | Beta | v0.5 | planned | Complete automation cycles |
 | 5 | `rc` | Release Candidate | v0.9 | planned | Broad functional compatibility |
@@ -57,7 +59,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`networking.session-synchronization` — Session synchronization** (required). Login, character, and map transitions update one coherent session state only after corresponding server responses; duplicate or late packets cannot move a closed session backward or mark an incomplete session active.
   - Acceptance: A scripted packet sequence must assert the allowed state transition after each reply and ignore/reject stale sequence events; disconnect between stages must leave no authenticated character or map state. Retain ordered event trace.
   - Upstream: [src/Network/DirectConnection.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/DirectConnection.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
-
 **Alpha**
 
 - **`networking.automatic-reconnection` — Automatic reconnection** (required). When an established connection is lost and retry is enabled, the client retries the configured endpoint under the configured retry policy and resumes only after a fresh server handshake.
@@ -72,34 +73,31 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`networking.session-recovery` — Session recovery** (required). After a recoverable disconnect, the client reconstructs login progress from fresh server responses rather than restoring stale transient tokens or character coordinates.
   - Acceptance: A deterministic staged-session test must interrupt at account, character, and map stages and assert recovery resumes from the first valid stage; unrecoverable authentication errors must stop retry and explain the failure. Preserve state-machine test output.
   - Upstream: [src/Network/DirectConnection.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/DirectConnection.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
-
 **Beta**
 
-- **`networking.character-creation` — Character creation** (required). Character creation sends the requested appearance and slot fields to a server profile that supports creation and reports the server's accepted character record; validation failure does not select a nonexistent character.
-  - Acceptance: Against an authorized test server, submit valid and invalid creation requests and assert the returned slot/identity or rejection; no local character is added before server confirmation. Keep sanitized request/response evidence.
-  - Upstream: [src/Network/DirectConnection.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/DirectConnection.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
-- **`networking.pin` — PIN** (required). When the selected server requires a PIN, the client sends the PIN challenge response using that profile's supported exchange and proceeds only on server acceptance.
-  - Acceptance: A protocol fixture must exercise accepted PIN, rejected PIN, and timeout responses; only acceptance may continue authentication, and the PIN must not appear in logs or persisted diagnostics. Retain redacted integration trace.
-  - Upstream: [src/Network/DirectConnection.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/DirectConnection.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
-- **`networking.otp` — OTP** (required). For a server profile that requests a one-time code, the client prompts or obtains the configured OTP input and sends it in the corresponding authentication stage; rejection or expiry returns to an unauthenticated state.
-  - Acceptance: An authorized protocol fixture must exercise OTP challenge, valid response, invalid response, and expired response; assert stage ordering and that secrets are redacted. Store the sanitized exchange trace.
-  - Upstream: [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [plugins/otp/otp.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/otp/otp.pl)
 - **`networking.server-transitions` — Server transitions** (required). When the server directs the character between supported server endpoints, the client closes the previous transport and establishes the newly advertised endpoint with the supplied session context.
   - Acceptance: A two-endpoint protocol fixture must assert close/open ordering and preserve character identity only after acceptance; invalid transfer data or denial must not leave both transports active. Keep transition trace.
   - Upstream: [src/Network/DirectConnection.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/DirectConnection.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
-
 **Release Candidate**
 
+- **`networking.character-creation` — Character creation** (optional). Character creation sends the requested appearance and slot fields to a server profile that supports creation and reports the server's accepted character record; validation failure does not select a nonexistent character.
+  - Acceptance: Against an authorized test server, submit valid and invalid creation requests and assert the returned slot/identity or rejection; no local character is added before server confirmation. Keep sanitized request/response evidence.
+  - Upstream: [src/Network/DirectConnection.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/DirectConnection.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
+- **`networking.pin` — PIN** (optional). When the selected server requires a PIN, the client sends the PIN challenge response using that profile's supported exchange and proceeds only on server acceptance.
+  - Acceptance: A protocol fixture must exercise accepted PIN, rejected PIN, and timeout responses; only acceptance may continue authentication, and the PIN must not appear in logs or persisted diagnostics. Retain redacted integration trace.
+  - Upstream: [src/Network/DirectConnection.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/DirectConnection.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
+- **`networking.otp` — OTP** (optional). For a server profile that requests a one-time code, the client prompts or obtains the configured OTP input and sends it in the corresponding authentication stage; rejection or expiry returns to an unauthenticated state.
+  - Acceptance: An authorized protocol fixture must exercise OTP challenge, valid response, invalid response, and expired response; assert stage ordering and that secrets are redacted. Store the sanitized exchange trace.
+  - Upstream: [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [plugins/otp/otp.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/otp/otp.pl)
 - **`networking.multiple-protocol-versions` — Multiple protocol versions** (required). Each declared protocol profile selects its own packet identifiers, lengths, and encodings; a packet valid in one profile is not silently decoded with another profile's rules.
   - Acceptance: For every claimed version, golden fixtures must decode to the same semantic event where applicable and reject a cross-version mismatch; store the profile-to-fixture matrix and test output.
   - Upstream: [src/Network/PacketParser.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/PacketParser.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
-- **`networking.server-profiles` — Server profiles** (required). A named profile supplies a complete, validated set of endpoint, protocol, and region settings and is selected as one unit for connection and decoding.
+- **`networking.server-profiles` — Server profiles** (optional). A named profile supplies a complete, validated set of endpoint, protocol, and region settings and is selected as one unit for connection and decoding.
   - Acceptance: Profile parsing tests must load two distinct profiles and assert endpoint/parser selection; missing required values and duplicate names must be reported before network startup. Preserve redacted profile fixtures.
   - Upstream: [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm)
-- **`networking.authorized-proxy-modes` — Authorized proxy modes** (required). A proxy mode is enabled only when the operator explicitly configures the supported local forwarding endpoint; it forwards permitted client traffic while preserving packet boundaries and reports upstream loss.
+- **`networking.authorized-proxy-modes` — Authorized proxy modes** (optional). A proxy mode is enabled only when the operator explicitly configures the supported local forwarding endpoint; it forwards permitted client traffic while preserving packet boundaries and reports upstream loss.
   - Acceptance: A loopback client/server integration test must verify bidirectional byte preservation and disconnect propagation; invalid bind targets or disabled proxy mode must not open a listener. Keep a local trace and configuration fixture.
   - Upstream: [src/Network/XKore.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/XKore.pm), [src/Network/XKoreProxy.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/XKoreProxy.pm)
-
 ### 2. World & Character
 
 **Prototype**
@@ -128,7 +126,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`world.portals` — Portals** (required). Portal entities map a server-reported source/destination pair to a traversable transition only when both endpoints are known; stale or partial records are not treated as routes.
   - Acceptance: A field/portal fixture with valid, missing, and removed endpoints must build only the valid transition and delete it after removal; keep parsed fixture and route graph assertion.
   - Upstream: [src/Actor/Portal.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Portal.pm)
-
 **Alpha**
 
 - **`world.attributes` — Attributes** (required). Attribute updates store each reported base/job attribute separately and apply only server-confirmed values; unknown attribute identifiers are rejected or retained as unknown.
@@ -152,18 +149,14 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`world.respawn` — Respawn** (required). A respawn event clears the dead state and adopts the server-confirmed map and position; a requested respawn action alone does not move the character in local state.
   - Acceptance: A deterministic event sequence must remain dead until server confirmation, then set the returned coordinates; rejection, timeout, or map mismatch leaves recovery pending/error rather than falsely alive. Retain event trace.
   - Upstream: [src/Actor/You.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/You.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
-
-**Beta**
-
-- **`world.automatic-attribute-distribution` — Automatic attribute distribution** (required). Configured attribute targets consume available stat points in the configured order and stop when targets are met or the server reports no points remain.
-  - Acceptance: A pure allocator fixture must produce the exact ordered requests for multiple target profiles; insufficient points, invalid target, or rejected server response must not be recorded as allocated. Keep allocation and response assertions.
-  - Upstream: [src/Actor/You.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/You.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
-- **`world.automatic-skill-point-distribution` — Automatic skill point distribution** (required). Configured skill priorities spend only currently available job points on eligible skills and obey each skill's prerequisites and maximum level.
-  - Acceptance: A deterministic skill-tree fixture must assert the chosen skill order and resulting levels; unmet prerequisite, insufficient points, or server rejection must stop subsequent requests. Save fixture and request sequence.
-  - Upstream: [src/Actor/You.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/You.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
-
 **Release Candidate**
 
+- **`world.automatic-attribute-distribution` — Automatic attribute distribution** (optional). Configured attribute targets consume available stat points in the configured order and stop when targets are met or the server reports no points remain.
+  - Acceptance: A pure allocator fixture must produce the exact ordered requests for multiple target profiles; insufficient points, invalid target, or rejected server response must not be recorded as allocated. Keep allocation and response assertions.
+  - Upstream: [src/Actor/You.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/You.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
+- **`world.automatic-skill-point-distribution` — Automatic skill point distribution** (optional). Configured skill priorities spend only currently available job points on eligible skills and obey each skill's prerequisites and maximum level.
+  - Acceptance: A deterministic skill-tree fixture must assert the chosen skill order and resulting levels; unmet prerequisite, insufficient points, or server rejection must stop subsequent requests. Save fixture and request sequence.
+  - Upstream: [src/Actor/You.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/You.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
 - **`world.special-states` — Special states** (required). Special states are represented only from recognized server status events, including start, update, and end, without inferring effects from unrelated actor fields.
   - Acceptance: A table-driven event fixture must assert recognized state transitions and ignore/reject unknown state IDs; end/disconnect clears applicable transient state. Preserve state snapshots.
   - Upstream: [src/Actor/You.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/You.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
@@ -176,7 +169,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`world.achievements` — Achievements** (required). Achievement entries and completion state are taken from server-provided achievement data; unsupported achievement packets do not create local completion records.
   - Acceptance: A protocol fixture must map a supported achievement response to the reported ID/progress/status and ignore duplicate completion; unsupported-profile tests must remain explicitly unavailable. Keep fixture and decoder assertions.
   - Upstream: [src/Actor/You.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/You.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
-
 ### 3. Navigation & Routing
 
 **Prototype**
@@ -196,7 +188,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`navigation.arrival-confirmation` — Arrival confirmation** (required). A task reports arrival only after server evidence places the character at the requested destination or within the explicitly configured tolerance; requesting movement is not arrival.
   - Acceptance: A fake-clock movement test must remain pending after command send and complete only on qualifying position confirmation; rejected, interrupted, or wrong-map updates must not emit arrival. Preserve event assertions.
   - Upstream: [src/Utils/PathFinding.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Utils/PathFinding.pm), [src/Task/Route.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/Route.pm), [src/Field.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Field.pm)
-
 **Alpha**
 
 - **`navigation.dynamic-obstacles` — Dynamic obstacles** (required). Newly observed blocking actors or field changes invalidate path segments that now collide with movement constraints and cause a safe replan.
@@ -214,7 +205,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`navigation.route-recalculation` — Route recalculation** (required). When a route edge becomes invalid or the goal changes, the route task computes a new path from the confirmed current position without replaying completed steps.
   - Acceptance: A deterministic event sequence modifies an obstacle and moves the goal; assert the next step starts from latest confirmed location and excludes completed segments. Preserve old/new route fixtures.
   - Upstream: [src/Utils/PathFinding.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Utils/PathFinding.pm), [src/Task/Route.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/Route.pm), [src/Field.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Field.pm)
-
 **Beta**
 
 - **`navigation.inter-map-routes` — Inter-map routes** (required). The route planner composes known field paths and verified portal transitions to reach a target map, reporting missing or disconnected map links explicitly.
@@ -241,7 +231,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`navigation.transport-items` — Transport items** (required). A travel item is used only if it exists in inventory, is allowed by map restrictions, and targets a known destination supported by server data.
   - Acceptance: A deterministic inventory/map fixture must select an eligible item and await confirmed map change; absent item, prohibited map, unknown destination, and server rejection must be explicit failures. Keep choice and transition assertions.
   - Upstream: [src/Task/Teleport.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/Teleport.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt)
-
 **Release Candidate**
 
 - **`navigation.airships` — Airships** (required). Airship routes use only declared schedules, stops, and current server-observed boarding/transit events; the planner must not assume arrival from elapsed time alone.
@@ -259,10 +248,9 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`navigation.alternative-routes` — Alternative routes** (required). When the preferred route is blocked or unavailable, the planner returns the next legal route ranked by declared cost and constraints, or an explicit no-route result.
   - Acceptance: A deterministic graph with a blocked preferred edge and two alternatives must assert the selected legal path and ordering; when all paths fail, return no route. Keep graph fixture and result.
   - Upstream: [src/Utils/PathFinding.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Utils/PathFinding.pm), [src/Task/Route.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/Route.pm), [src/Field.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Field.pm)
-
 ### 4. Combat
 
-**Alpha**
+**Prototype**
 
 - **`combat.target-selection` — Target selection** (required). The combat decision selects an eligible visible hostile actor using configured target filters and stable priority rules; dead, friendly, removed, or disallowed actors are never selected.
   - Acceptance: A deterministic actor set with mixed hostility, distance, and priority must produce the expected target; removal or death of the winner must select the next eligible actor or return no target. Preserve actor fixture and decision trace.
@@ -276,6 +264,8 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`combat.attack-range` — Attack range** (required). The attack decision compares confirmed character-to-target distance with the active weapon or skill range and does not attack outside that range.
   - Acceptance: Boundary tests at range-minus-one, exact range, and range-plus-one must match the declared metric; unknown range must defer action rather than assume melee reach. Keep table-driven distance assertions.
   - Upstream: [src/AI/Attack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/Attack.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/mon_control.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/mon_control.txt)
+**Alpha**
+
 - **`combat.monster-priorities` — Monster priorities** (required). Configured monster rules rank only eligible targets, honoring explicit ignore, attack, and priority entries before fallback order.
   - Acceptance: A fixture with overlapping allow/ignore/priority rules must yield a deterministic ordered target list; conflicting or malformed rules are reported and cannot elevate an ignored monster. Preserve rule fixture and ranked output.
   - Upstream: [src/AI/Attack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/Attack.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/mon_control.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/mon_control.txt)
@@ -288,7 +278,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`combat.give-up-on-a-target` — Give up on a target** (required). The controller abandons a target only after a configured condition such as unreachable path, timeout, or explicit filter and records why it stopped pursuing it.
   - Acceptance: Clock/route fixtures must trigger each enabled give-up condition and avoid premature abandonment when progress occurs; the next decision must not immediately reacquire an ignored target. Keep reason and target-selection assertions.
   - Upstream: [src/AI/Attack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/Attack.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/mon_control.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/mon_control.txt)
-
 **Beta**
 
 - **`combat.advanced-positioning` — Advanced positioning** (required). The planner chooses a legal combat position satisfying configured distance, obstacle, and hazard constraints rather than moving directly onto the target.
@@ -300,24 +289,27 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`combat.kiting` — Kiting** (required). Kiting alternates a confirmed ranged action with movement that increases separation while preserving a reachable safe route and the configured attack window.
   - Acceptance: A deterministic actor/field sequence must show attack only when range conditions are met and retreat only after action/position events; blocked retreat or lost target stops the loop. Preserve timeline and route results.
   - Upstream: [src/AI/Attack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/Attack.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/mon_control.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/mon_control.txt)
-- **`combat.tank-mode` — Tank mode** (required). tankMode selects the configured protection behavior for eligible allies or targets and does not redirect attacks toward unrelated actors.
-  - Acceptance: A party/combat fixture must exercise matching and nonmatching entities and verify only the configured target is protected; stale party membership or invalid target disables tank action. Keep config and decision trace.
-  - Upstream: [src/AI/Attack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/Attack.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt)
 - **`combat.conditional-equipment` — Conditional equipment** (required). Equipment changes occur only when the active condition matches, the item is present, and the server confirms the switch; combat does not assume an unacknowledged item is equipped.
   - Acceptance: A rule fixture must verify match/no-match cases and server acknowledgment updates; missing item, conflicting rules, or denial preserves confirmed equipment state. Save rule and response assertions.
   - Upstream: [src/AI/Attack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/Attack.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt)
-
 **Release Candidate**
 
-- **`combat.cooperative-combat` — Cooperative combat** (required). Group combat uses only current party/actor observations to avoid duplicate or conflicting target assignments and honors each character's independent authorization.
+- **`combat.tank-mode` — Tank mode** (optional). tankMode selects the configured protection behavior for eligible allies or targets and does not redirect attacks toward unrelated actors.
+  - Acceptance: A party/combat fixture must exercise matching and nonmatching entities and verify only the configured target is protected; stale party membership or invalid target disables tank action. Keep config and decision trace.
+  - Upstream: [src/AI/Attack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/Attack.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt)
+- **`combat.cooperative-combat` — Cooperative combat** (optional). Group combat uses only current party/actor observations to avoid duplicate or conflicting target assignments and honors each character's independent authorization.
   - Acceptance: A multi-actor simulation must assert deterministic assignment and release on death/disconnect; stale member state or unavailable target must not cause an attack command. Retain simulation trace.
   - Upstream: [src/AI/Attack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/Attack.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/mon_control.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/mon_control.txt)
 - **`combat.advanced-attack-conditions` — Advanced attack conditions** (required). Advanced attack conditions are evaluated from typed current facts and produce a documented allow/deny reason before any attack is sent.
   - Acceptance: Table-driven condition fixtures must cover each supported operator, missing fact, and conflict; only a true condition emits an action, while evaluation errors fail closed. Keep condition inputs and decision results.
   - Upstream: [src/AI/Attack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/Attack.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/mon_control.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/mon_control.txt)
-
 ### 5. Skills
 
+**Prototype**
+
+- **`skills.offensive-skills` — Offensive skills** (required). An offensive skill is chosen only when its configured condition, target eligibility, resource cost, range, and cooldown all pass.
+  - Acceptance: A deterministic rule fixture must identify the selected skill and exact cost checks; rejected casts and unmet conditions must leave the attack task active without claiming damage. Keep decision table and event result.
+  - Upstream: [src/Skill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Skill.pm), [src/Task/UseSkill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/UseSkill.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
 **Alpha**
 
 - **`skills.targeted-skills` — Targeted skills** (required). A targeted skill request names the intended actor and is sent only when the skill is learned, available, and the target satisfies its target type.
@@ -325,9 +317,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
   - Upstream: [src/Skill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Skill.pm), [src/Task/UseSkill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/UseSkill.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
 - **`skills.coordinate-targeted-skills` — Coordinate-targeted skills** (required). A ground-targeted skill uses a validated map coordinate and respects its area and field restrictions; it does not substitute the character's current target coordinates.
   - Acceptance: Coordinate boundary fixtures must assert accepted encoding within map bounds and reject out-of-bounds or forbidden cells; an authorized server response must confirm cast effect. Preserve fixture and response evidence.
-  - Upstream: [src/Skill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Skill.pm), [src/Task/UseSkill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/UseSkill.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
-- **`skills.offensive-skills` — Offensive skills** (required). An offensive skill is chosen only when its configured condition, target eligibility, resource cost, range, and cooldown all pass.
-  - Acceptance: A deterministic rule fixture must identify the selected skill and exact cost checks; rejected casts and unmet conditions must leave the attack task active without claiming damage. Keep decision table and event result.
   - Upstream: [src/Skill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Skill.pm), [src/Task/UseSkill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/UseSkill.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
 - **`skills.self-healing` — Self-healing** (required). A self-heal is considered when the configured HP/SP condition is met and the skill is available; success is recognized only from server status change.
   - Acceptance: A fake-status sequence must trigger at the threshold and not above it; a protocol fixture must confirm HP/SP changes, while insufficient resource or interruption leaves the prior status. Save threshold and packet assertions.
@@ -341,15 +330,11 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`skills.cast-time` — Cast time** (required). A cast remains pending for its reported or configured duration and is complete only after the server confirms success; interruption or cancellation terminates it without applying an effect.
   - Acceptance: A clock-controlled cast fixture must assert start, completion, and interrupted paths; the effect event must be absent after cancellation. Keep event ordering evidence.
   - Upstream: [src/Skill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Skill.pm), [src/Task/UseSkill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/UseSkill.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
-
 **Beta**
 
 - **`skills.combos` — Combos** (required). A combo executes the next skill only when the previous skill's server response satisfies the combo transition and each skill remains eligible.
   - Acceptance: A deterministic two/three-skill sequence must assert response-driven ordering; timeout, denial, target change, or missing resource terminates the combo without sending later steps. Preserve sequence trace.
   - Upstream: [src/AI/Attack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/Attack.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt)
-- **`skills.party-skills` — Party skills** (required). A party skill targets only eligible current party members under its configured condition and never treats nonmembers as recipients.
-  - Acceptance: A party membership fixture plus authorized protocol test must verify recipient selection and server-confirmed effects; stale membership and rejected cast must not be recorded as success. Keep sanitized packet trace.
-  - Upstream: [src/AI/SlaveAttack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/SlaveAttack.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt)
 - **`skills.monster-skills` — Monster skills** (required). Configured monster-skill rules trigger only for matching observed monster events and honor target, range, and resource constraints.
   - Acceptance: A synthetic monster event stream must exercise matching and nonmatching rules; a server fixture confirms the cast, while stale actor IDs or unavailable resources suppress it. Preserve rule fixture and outcomes.
   - Upstream: [src/AI/Attack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/Attack.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt)
@@ -362,9 +347,11 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`skills.interruptions` — Interruptions** (required). A server interruption, movement, cancellation, or timeout ends the pending cast exactly once and prevents subsequent logic from assuming the skill effect occurred.
   - Acceptance: Event-sequence tests must cover each interruption cause and assert one terminal cast state with no effect event; a late completion packet must be treated as stale. Keep ordered trace.
   - Upstream: [src/Task/UseSkill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/UseSkill.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
-
 **Release Candidate**
 
+- **`skills.party-skills` — Party skills** (optional). A party skill targets only eligible current party members under its configured condition and never treats nonmembers as recipients.
+  - Acceptance: A party membership fixture plus authorized protocol test must verify recipient selection and server-confirmed effects; stale membership and rejected cast must not be recorded as success. Keep sanitized packet trace.
+  - Upstream: [src/AI/SlaveAttack.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/SlaveAttack.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt)
 - **`skills.special-class-skills` — Special class skills** (required). Class-specific skills are exposed only for classes and protocol profiles with verified skill metadata, target rules, and resource costs.
   - Acceptance: Per-profile skill fixtures must assert supported class/skill combinations and reject unsupported IDs without sending a packet; supported casts require server confirmation. Store profile matrix and packet evidence.
   - Upstream: [src/Skill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Skill.pm), [src/Task/UseSkill.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/UseSkill.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
@@ -377,7 +364,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`skills.broad-skill-block-compatibility` — Broad skill block compatibility** (required). Supported skill blocks retain their documented OpenKore control fields, ordering, default behavior, and condition semantics for the declared compatibility subset.
   - Acceptance: Compatibility fixtures extracted from supported control blocks must parse and make the same eligible/ineligible decision; unsupported fields are reported by name and cannot be silently ignored. Keep fixture provenance and comparison output.
   - Upstream: [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt)
-
 ### 6. AI & Automation
 
 **Prototype**
@@ -385,8 +371,8 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`ai.scheduler` — Scheduler** (required). The scheduler selects a runnable decision task from current session events without blocking the network loop and preserves deterministic ordering for equal-priority work.
   - Acceptance: A fake-clock/event-loop test must show queued work runs in declared order and event processing remains available while a task waits; task failure is surfaced without starving later safe work. Keep scheduler trace.
   - Upstream: [src/AI.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [src/TaskManager.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/TaskManager.pm), [src/Task.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task.pm)
-- **`ai.task-queue` — Task queue** (required). Queued actions retain their declared dependencies and are executed once only after prerequisites complete; cancellation removes pending work and releases owned resources.
-  - Acceptance: A deterministic queue fixture must assert dependency ordering, exactly-once completion, and cancellation of queued/running tasks; failed prerequisite must prevent dependent execution. Preserve queue trace.
+- **`ai.task-queue` — Task queue** (required). Task execution retains objective and progress across interruption and cancellation. The concrete queue or scheduling mechanism remains subject to D02 and D60.
+  - Acceptance: Use deterministic interruption and cancellation fixtures to verify valid resumption, stale work rejection and at-most-once cleanup.
   - Upstream: [src/AI.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [src/TaskManager.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/TaskManager.pm), [src/Task.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task.pm)
 - **`ai.automatic-ai-mode` — Automatic AI mode** (required). Automatic mode starts eligible configured routines after session synchronization and stops issuing actions when the session becomes invalid.
   - Acceptance: State-machine tests must start automation only after a confirmed in-game state and stop on disconnect/death/pause; record action and state ordering.
@@ -403,7 +389,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`ai.timeouts` — Timeouts** (required). A task timeout uses an injected monotonic clock and reports the timed-out operation while cancelling its pending work.
   - Acceptance: Fake-clock tests must prove completion before deadline succeeds and expiry at deadline times out once; a late response cannot revive the task. Preserve event timestamps.
   - Upstream: [src/AI.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [src/TaskManager.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/TaskManager.pm), [src/Task.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task.pm)
-
 **Alpha**
 
 - **`ai.priorities` — Priorities** (required). Configured priorities order eligible tasks consistently while respecting hard safety constraints and preventing starvation of lower-priority work.
@@ -421,7 +406,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`ai.error-recovery` — Error recovery** (required). Recoverable task errors invoke bounded, category-specific recovery while fatal/auth/configuration errors stop automation and remain visible to the operator.
   - Acceptance: Injected error tests must assert retry only for declared recoverable classes, bounded attempts, and stop behavior for fatal errors; retain error classification and recovery trace.
   - Upstream: [src/AI.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [src/TaskManager.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/TaskManager.pm), [src/Task.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task.pm)
-
 **Beta**
 
 - **`ai.combat-coordination` — Combat coordination** (required). Combat actions yield or resume according to target state, movement readiness, cast completion, and queued loot work so automation does not issue incompatible concurrent commands or preempt an active collection task.
@@ -439,7 +423,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`ai.selling-coordination` — Selling coordination** (required). Sale actions exclude protected/required items, respect configured quantities, and update inventory/currency only from server confirmation.
   - Acceptance: A fixture with protected and sellable stacks must request only allowed quantities and reconcile accepted counts; refusal or partial sale must be reflected exactly. Keep rule fixture and result.
   - Upstream: [src/AI.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [src/TaskManager.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/TaskManager.pm), [src/Task.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task.pm)
-
 **Release Candidate**
 
 - **`ai.automatic-configuration-switching` — Automatic configuration switching** (required). A profile switch occurs only when its trigger matches and atomically replaces the relevant effective configuration before new decisions run.
@@ -454,7 +437,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`ai.composite-automations` — Composite automations** (required). A composite routine runs its declared stages in order, passes explicit outputs between them, and stops dependent stages after a failure or cancellation.
   - Acceptance: A deterministic multi-stage fixture must assert order, value handoff, and failure/cancellation propagation; final success is emitted only after all required stages complete. Keep execution trace.
   - Upstream: [src/Task/Chained.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/Chained.pm), [src/TaskManager.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/TaskManager.pm)
-
 ### 7. Inventory & Equipment
 
 **Alpha**
@@ -474,7 +456,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`inventory.equipment-identification` — Equipment identification** (required). Equipment entries preserve server item ID, equip location, refinement/options, and identified state without treating ordinary consumables as equipment.
   - Acceptance: Golden inventory packets must decode each equipment field and distinguish equipped, unequipped, and unidentified items; malformed option data must not corrupt other entries. Keep fixtures and decoded records.
   - Upstream: [src/InventoryList/Inventory.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/InventoryList/Inventory.pm), [src/InventoryList.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/InventoryList.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [control/items_control.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/items_control.txt)
-
 **Beta**
 
 - **`inventory.equip` — Equip** (required). Equip sends a request only for a present item compatible with the requested slot and marks it equipped after server confirmation.
@@ -495,7 +476,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`inventory.cart` — Cart** (required). Cart contents and weight track server-confirmed cart snapshots and transfers independently from the carried inventory.
   - Acceptance: Cart packet fixtures must update only cart records and reconcile transfer deltas; duplicate or rejected transfer cannot double-count either side. Preserve both inventory snapshots.
   - Upstream: [src/InventoryList/Cart.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/InventoryList/Cart.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
-
 **Release Candidate**
 
 - **`inventory.item-identification` — Item identification** (required). An unidentified item remains marked unidentified until a supported identify operation is confirmed by server data; candidate name is not inferred from item ID alone.
@@ -516,7 +496,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`inventory.item-combination` — Item combination** (required). Combination actions require a configured supported recipe and all required input quantities, and resulting inventory is accepted only from the server response.
   - Acceptance: Recipe/input fixtures must calculate exact required quantities and reconcile accepted/failed outcomes; missing inputs and unknown recipes cannot send a request. Keep recipe fixture and inventory diff.
   - Upstream: [src/InventoryList/Inventory.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/InventoryList/Inventory.pm), [src/InventoryList.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/InventoryList.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [control/items_control.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/items_control.txt)
-
 ### 8. Loot & Gathering
 
 **Alpha**
@@ -536,7 +515,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`loot.weight-control` — Weight control** (required). Pickup decisions stop or change strategy at configured weight thresholds using reconciled current weight and item weight; unknown weight cannot be treated as spare capacity.
   - Acceptance: Boundary tests at threshold-minus/at/plus must select expected behavior; missing weight data pauses collection with an explicit unknown state. Preserve inventory fixture and decision.
   - Upstream: [src/Actor/Item.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Item.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [control/pickupitems.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/pickupitems.txt), [control/items_control.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/items_control.txt)
-
 **Beta**
 
 - **`loot.independent-gathering` — Independent gathering** (required). When no combat or route task owns the character, gathering may select a valid ground item and return control after confirmation or bounded failure.
@@ -548,7 +526,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`loot.storage-integration` — Storage integration** (required). Loot policy may route carried items to storage only when a configured storage rule matches and storage access is confirmed.
   - Acceptance: Inventory/storage fixtures must select the expected stacks and reconcile storage deltas; failed access or capacity limits leave remaining items recorded as carried. Keep both snapshots.
   - Upstream: [src/InventoryList/Storage.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/InventoryList/Storage.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm)
-
 **Release Candidate**
 
 - **`loot.advanced-collection-rules` — Advanced collection rules** (required). Advanced collection expressions are parsed into supported predicates and evaluated against current item, map, and capacity facts before pickup.
@@ -557,7 +534,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`loot.group-collection` — Group collection** (required). Group collection avoids claiming an item already confirmed collected or reserved by another authorized group member when such status is available.
   - Acceptance: A multi-client simulation must assign each ground item at most once and release assignment on member disconnect; missing coordination evidence falls back to safe individual rules. Keep simulation trace.
   - Upstream: [src/Actor/Item.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Item.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm), [control/pickupitems.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/pickupitems.txt), [control/items_control.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/items_control.txt)
-
 ### 9. NPCs & Quests
 
 **Prototype**
@@ -568,7 +544,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`npcs.npc-identification` — NPC identification** (required). An NPC receives a stable name only from configured map data or a supported server name response, with unresolved entities remaining explicitly unnamed.
   - Acceptance: Fixture tests must map known ID/location to its configured name and preserve unknown labels when no mapping exists; keep data fixture and lookup result.
   - Upstream: [src/Actor/NPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/NPC.pm), [src/Task/TalkNPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/TalkNPC.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
-
 **Beta**
 
 - **`npcs.npc-dialogue` — NPC dialogue** (required). A dialogue task sends each interaction step only after the previous NPC response, and completes only on a recognized terminal response.
@@ -586,17 +561,16 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`npcs.text-responses` — Text responses** (required). Text dialogue responses preserve the configured string encoding and are sent only for a prompt that accepts text.
   - Acceptance: Encoding fixtures must round-trip supported text and reject overlength or unsupported bytes; an authorized server reply confirms acceptance. Keep fixture bytes and sanitized dialogue trace.
   - Upstream: [src/Actor/NPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/NPC.pm), [src/Task/TalkNPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/TalkNPC.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
-- **`npcs.quest-tracking` — Quest tracking** (required). Quest records update from server-reported quest IDs, objective progress, and completion events; command intent alone does not alter progress.
-  - Acceptance: Golden quest packets must update the correct quest/objective and ignore unknown IDs without inventing completion; preserve packet fixture and state snapshots.
-  - Upstream: [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
-
+- **`npcs.dialogue-failure-recovery` — Dialogue failure recovery** (required). An NPC dialogue tracks its current context and reports interruption, rejection or unknown outcomes without blindly replaying a command.
+  - Acceptance: Synthetic dialogue fixtures cover loss of context and rejected replies; no stale response advances a new dialogue.
+  - Upstream: [src/Actor/NPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/NPC.pm), [src/Task/TalkNPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/TalkNPC.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
 **Release Candidate**
 
+- **`npcs.quest-tracking` — Quest tracking** (optional). Quest records update from server-reported quest IDs, objective progress, and completion events; command intent alone does not alter progress.
+  - Acceptance: Golden quest packets must update the correct quest/objective and ignore unknown IDs without inventing completion; preserve packet fixture and state snapshots.
+  - Upstream: [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
 - **`npcs.conditional-dialogue` — Conditional dialogue** (required). Conditional dialogue branches evaluate only from the current NPC prompt and configured facts, selecting a branch whose condition is true.
   - Acceptance: A decision fixture with true/false and missing facts must choose exactly one branch; ambiguous or unknown conditions stop the conversation with a diagnostic. Keep rule inputs and result.
-  - Upstream: [src/Actor/NPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/NPC.pm), [src/Task/TalkNPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/TalkNPC.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
-- **`npcs.dialogue-failure-recovery` — Dialogue failure recovery** (required). On recoverable dialogue timeout or menu mismatch, the task may retry the declared safe step a bounded number of times and then stop without replaying completed choices.
-  - Acceptance: Fake-clock transcript tests must prove retries and termination counts; NPC disappearance, disconnect, and non-retryable rejection stop immediately. Preserve step log.
   - Upstream: [src/Actor/NPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/NPC.pm), [src/Task/TalkNPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/TalkNPC.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
 - **`npcs.instances` — Instances** (required). NPC-based instance entry binds the session to the server-returned instance identity and clears it on confirmed exit or expiration.
   - Acceptance: An authorized packet fixture must assert instance entry/exit identity; refusal, stale entry response, or disconnect must not preserve an old instance. Keep sanitized event trace.
@@ -607,7 +581,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`npcs.mission-rewards` — Mission rewards** (required). A mission reward is recorded only when the server confirms the reward and its inventory/currency effects are reconciled.
   - Acceptance: An authorized completion fixture must verify reward response and corresponding item/currency update; failed claim or timeout remains pending/unknown and cannot be recorded as received. Keep sanitized response evidence.
   - Upstream: [src/Actor/NPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/NPC.pm), [src/Task/TalkNPC.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Task/TalkNPC.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
-
 ### 10. Storage & Kafra
 
 **Beta**
@@ -630,7 +603,9 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`storage.getauto` — getAuto** (required). getAuto selects only configured items and quantities that fit current inventory/weight limits and are actually present in storage.
   - Acceptance: A fixture with shortages and capacity limits must compute bounded requests; server partial/denial leaves remaining need explicit and not marked fulfilled. Keep selection and response evidence.
   - Upstream: [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [src/InventoryList/Storage.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/InventoryList/Storage.pm)
-
+- **`storage.storage-failure-recovery` — Storage failure recovery** (required). Storage operations reconcile observed inventory changes after partial or uncertain results before any retry.
+  - Acceptance: Simulate partial transfer and disconnect; verify observed quantities and suppress unsafe duplicate transfers.
+  - Upstream: [src/InventoryList/Storage.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/InventoryList/Storage.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
 **Release Candidate**
 
 - **`storage.additional-storage-types` — Additional storage types** (required). A storage subtype is exposed only when the active protocol profile identifies its distinct endpoint, fields, and access rules.
@@ -648,10 +623,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`storage.guild-storage` — Guild storage** (required). Guild storage is a separate permission-checked inventory whose access, transfer limits, and identity are confirmed by server responses.
   - Acceptance: An authorized profile fixture must demonstrate allowed access and a denied access case; no guild item is merged with personal storage before confirmation. Preserve sanitized response and separate snapshots.
   - Upstream: [src/InventoryList/Storage.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/InventoryList/Storage.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
-- **`storage.storage-failure-recovery` — Storage failure recovery** (required). Storage interruption returns the task to a reconciled state using the last server-confirmed counts and resumes only from a safe idempotent step.
-  - Acceptance: Inject disconnect during open, transfer, and close; assert no transfer is replayed without checking counts and unresolved quantity is surfaced. Keep failure trace and reconciliation results.
-  - Upstream: [src/InventoryList/Storage.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/InventoryList/Storage.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
-
 ### 11. Commerce & Economy
 
 **Beta**
@@ -668,12 +639,11 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`commerce.sellauto` — sellAuto** (required). sellAuto applies configured sell entries while preserving protected/required stock and waits for authoritative shop results before updating counts.
   - Acceptance: A stack fixture must verify exclusions, requested amount, partial sale, and rejection; keep item-list fixture and resulting inventory diff.
   - Upstream: [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm)
-- **`commerce.character-to-character-transactions` — Character-to-character transactions** (required). A character-to-character trade tracks offer, acceptance, and final server confirmation as distinct stages and records only the completed exchange.
-  - Acceptance: A local protocol test must cover offer modification, cancel, partner mismatch, and accepted completion; inventory changes occur only after final confirmation. Preserve redacted event trace.
-  - Upstream: [src/Deal.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Deal.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [control/shop.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/shop.txt)
-
 **Release Candidate**
 
+- **`commerce.character-to-character-transactions` — Character-to-character transactions** (optional). A character-to-character trade tracks offer, acceptance, and final server confirmation as distinct stages and records only the completed exchange.
+  - Acceptance: A local protocol test must cover offer modification, cancel, partner mismatch, and accepted completion; inventory changes occur only after final confirmation. Preserve redacted event trace.
+  - Upstream: [src/Deal.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Deal.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [control/shop.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/shop.txt)
 - **`commerce.vending` — Vending** (required). Vending advertises only currently available items and prices under supported profile rules and reconciles purchases from server transaction events.
   - Acceptance: A supported-server fixture must validate advertisement fields and one purchase; invalid price, item count, or server refusal must not create a completed sale. Keep sanitized packet evidence.
   - Upstream: [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
@@ -701,7 +671,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`commerce.cash-shop-where-supported` — Cash Shop where supported** (optional). Cash Shop functionality is enabled only for profiles whose packet and item semantics are confirmed, and purchase completion requires server confirmation.
   - Acceptance: A profile-specific fixture must verify catalog parsing and one accepted/denied purchase without exposing payment credentials; unsupported profiles report unavailable. Keep sanitized packet/state evidence.
   - Upstream: [src/Deal.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Deal.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [control/shop.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/shop.txt)
-
 ### 12. Party & Social
 
 **Alpha**
@@ -712,30 +681,26 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`social.private-messages` — Private messages** (required). A private message is addressed to the selected recipient identity and preserves protocol encoding; a missing recipient or server refusal produces a visible delivery failure.
   - Acceptance: A local/authorized protocol fixture must verify recipient field and accepted/rejected responses; message content is not exposed in diagnostics beyond safe redaction. Preserve sanitized exchange.
   - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
-
-**Beta**
-
-- **`social.party` — Party** (required). Party membership and member identity are updated from server events, and only confirmed members are used for party automation.
-  - Acceptance: A join/leave/disband event fixture must produce exact membership and reject duplicate/stale events; keep before/after party state.
-  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
-- **`social.invitations` — Invitations** (required). Party/guild invitations are accepted or declined only when the server presents a valid inviter and the configured/operator policy allows it.
-  - Acceptance: A protocol fixture must exercise valid, unknown, duplicate, and expired invitations; unknown inviter or disabled policy sends no acceptance packet. Keep sanitized event assertions.
-  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
-- **`social.experience-sharing` — Experience sharing** (required). Experience-sharing mode is displayed from server-confirmed party state and is not inferred from a configuration request.
-  - Acceptance: Party response fixtures must decode each supported sharing mode and reject unknown mode values without changing current membership state. Keep packet fixture.
-  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
-- **`social.item-sharing` — Item sharing** (required). Item-sharing rules are represented from server-confirmed party settings and never cause a local item transfer assumption.
-  - Acceptance: A party settings fixture must decode supported distribution modes; unknown or unsupported modes display unavailable and do not change inventory. Preserve decoder assertions.
-  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
-- **`social.follow` — Follow** (required). Follow movement tracks the selected party actor's confirmed position and replans when that actor moves or disappears; it never treats intended leader coordinates as reached.
-  - Acceptance: A deterministic leader movement stream must produce safe following steps and stop on actor loss, map mismatch, or no route. Keep leader/route timeline.
-  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
-- **`social.group-support` — Group support** (required). Group support selects only eligible current members and coordinates healing/buffs from confirmed status, respecting skill conditions and cooldowns.
-  - Acceptance: A multi-member status fixture must choose the expected target and suppress duplicate support; stale membership, missing status, or denied cast must not mark the member supported. Preserve decision and response trace.
-  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
-
 **Release Candidate**
 
+- **`social.party` — Party** (optional). Party membership and member identity are updated from server events, and only confirmed members are used for party automation.
+  - Acceptance: A join/leave/disband event fixture must produce exact membership and reject duplicate/stale events; keep before/after party state.
+  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
+- **`social.invitations` — Invitations** (optional). Party/guild invitations are accepted or declined only when the server presents a valid inviter and the configured/operator policy allows it.
+  - Acceptance: A protocol fixture must exercise valid, unknown, duplicate, and expired invitations; unknown inviter or disabled policy sends no acceptance packet. Keep sanitized event assertions.
+  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
+- **`social.experience-sharing` — Experience sharing** (optional). Experience-sharing mode is displayed from server-confirmed party state and is not inferred from a configuration request.
+  - Acceptance: Party response fixtures must decode each supported sharing mode and reject unknown mode values without changing current membership state. Keep packet fixture.
+  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
+- **`social.item-sharing` — Item sharing** (optional). Item-sharing rules are represented from server-confirmed party settings and never cause a local item transfer assumption.
+  - Acceptance: A party settings fixture must decode supported distribution modes; unknown or unsupported modes display unavailable and do not change inventory. Preserve decoder assertions.
+  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
+- **`social.follow` — Follow** (optional). Follow movement tracks the selected party actor's confirmed position and replans when that actor moves or disappears; it never treats intended leader coordinates as reached.
+  - Acceptance: A deterministic leader movement stream must produce safe following steps and stop on actor loss, map mismatch, or no route. Keep leader/route timeline.
+  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
+- **`social.group-support` — Group support** (optional). Group support selects only eligible current members and coordinates healing/buffs from confirmed status, respecting skill conditions and cooldowns.
+  - Acceptance: A multi-member status fixture must choose the expected target and suppress duplicate support; stale membership, missing status, or denied cast must not mark the member supported. Preserve decision and response trace.
+  - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
 - **`social.guilds` — Guilds** (required). Guild membership and guild events are scoped to the server-confirmed guild identity and are cleared or updated on authoritative membership events.
   - Acceptance: Golden packet fixtures must cover join/leave and relevant identity fields; stale guild data after leaving must not drive group actions. Keep state snapshots.
   - Upstream: [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm)
@@ -754,7 +719,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`social.alliances` — Alliances** (required). Alliance relationships are represented from server events with source guild identity and relationship status; unknown updates do not establish trusted links.
   - Acceptance: A protocol fixture must add/change/remove one alliance and preserve unrelated guilds; unknown IDs remain explicitly unresolved. Keep event snapshot.
   - Upstream: [src/Actor/Party.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Party.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/ChatQueue.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ChatQueue.pm)
-
 ### 13. Companions
 
 **Beta**
@@ -765,7 +729,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`companions.pet-following` — Pet following** (required). Pet following status reflects server-observed pet position/status and does not issue movement commands on behalf of an unconfirmed pet state.
   - Acceptance: Actor movement fixtures must update only the pet record and clear stale following state on removal; keep state snapshots.
   - Upstream: [src/Actor/Pet.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Pet.pm), [src/Actor/Elemental.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Elemental.pm), [src/Actor/Slave.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Slave.pm), [src/AI/SlaveManager.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/SlaveManager.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
-
 **Release Candidate**
 
 - **`companions.pet-feeding` — Pet feeding** (required). Feeding is requested only when the pet and a compatible food item are present and the server profile supports the feed exchange; intimacy/status changes require a reply.
@@ -789,7 +752,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`companions.companion-ai` — Companion AI** (required). Companion commands are selected from supported companion state and configured rules, with actions gated by the companion's confirmed resources and status.
   - Acceptance: A deterministic companion-state simulation must choose the specified legal command and stop after dismissal/disconnect; unauthorized or stale actor state yields no action. Keep decision trace.
   - Upstream: [src/Actor/Pet.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Pet.pm), [src/Actor/Elemental.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Elemental.pm), [src/Actor/Slave.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/Slave.pm), [src/AI/SlaveManager.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/SlaveManager.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm)
-
 ### 14. Crafting & Special Systems
 
 **Beta**
@@ -797,7 +759,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`crafting.automatic-arrow-crafting` — Automatic arrow crafting** (required). Arrow crafting selects a configured supported conversion from available materials and weapon/skill state and reconciles the produced quantity from the server response.
   - Acceptance: A deterministic recipe/inventory fixture must calculate exact material use and expected arrows; insufficient materials or server failure cannot decrement inventory locally. Preserve recipe and response trace.
   - Upstream: [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm)
-
 **Release Candidate**
 
 - **`crafting.item-crafting` — Item crafting** (required). An item recipe is executable only when its inputs, quantities, and server-supported crafting action are defined; output is accepted from a confirmed response.
@@ -818,13 +779,12 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`crafting.special-item-options` — Special item options** (required). Special item options are parsed from supported option identifiers and values without assigning semantics to unknown options.
   - Acceptance: Golden option fixtures must decode known options and preserve unknown raw values; malformed encodings fail the item update without corrupting other inventory. Keep decoder fixtures.
   - Upstream: [src/Network/Send.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Send.pm), [src/Network/Receive.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/Receive.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm)
-
 ### 15. Configuration & Data
 
 **Prototype**
 
-- **`configuration.configuration-reading` — Configuration reading** (required). The configuration reader loads documented key/value settings with their defaults and typed values, reporting the filename and key for malformed or unknown values without silently coercing them.
-  - Acceptance: Fixture tests must parse representative valid settings and reject malformed types/duplicate invalid values; compare the resulting typed settings with expected values. Keep source fixture and diagnostics.
+- **`configuration.configuration-reading` — Configuration reading** (required). Load native YAML by responsibility and validate syntax, structure and semantics before using a prepared configuration. Legacy conversion remains post-MVP.
+  - Acceptance: A clean installation loads useful native templates; invalid files identify the file, field and reason without applying partial configuration.
   - Upstream: [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm), [src/FileParsers.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/FileParsers.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/timeouts.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/timeouts.txt)
 - **`configuration.table-data-reading` — Table data reading** (required). Table readers preserve the declared delimiter, encoding, comment, and column semantics for each supported OpenKore table format.
   - Acceptance: Golden table fixtures must parse exact rows and handle comments/blank lines; malformed columns or encoding return line-numbered errors without partial table replacement. Preserve fixture hashes and row assertions.
@@ -835,7 +795,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`configuration.timeout-configuration` — Timeout configuration** (required). Named timeout settings parse as finite nonnegative durations and are consumed by their corresponding task without confusing seconds and milliseconds.
   - Acceptance: Boundary tests must parse valid zero/positive values and reject negative, non-finite, and malformed values; task fixtures must expire at the configured duration. Preserve config and fake-clock assertions.
   - Upstream: [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm), [src/FileParsers.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/FileParsers.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/timeouts.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/timeouts.txt)
-
 **Alpha**
 
 - **`configuration.combat-parameters` — Combat parameters** (required). Combat settings map each supported target/skill/range parameter to a validated typed rule and preserve explicit defaults.
@@ -850,28 +809,26 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`configuration.skill-parameters` — Skill parameters** (required). Skill blocks parse skill identity, target, level, timing, and condition fields into a validated rule without dropping unsupported fields silently.
   - Acceptance: Compatibility fixtures must map each supported field to the expected cast decision and report unsupported/malformed fields by name; no request is emitted on parse error. Preserve source-format fixtures.
   - Upstream: [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm), [src/FileParsers.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/FileParsers.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/timeouts.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/timeouts.txt)
-
 **Beta**
 
 - **`configuration.conditional-blocks` — Conditional blocks** (required). A conditional block associates its predicate with the intended setting/action and evaluates it from one consistent runtime snapshot.
   - Acceptance: Parser/evaluator tests must prove true and false branches and reject malformed nesting, unknown identifiers, and missing values before side effects. Keep fixture and decision output.
   - Upstream: [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm)
-- **`configuration.dynamic-configuration-changes` — Dynamic configuration changes** (required). Runtime changes become visible at a defined task boundary and cannot leave one decision using a mixture of old and new dependent values.
-  - Acceptance: A controlled task test must change a setting during a queued action and assert the documented snapshot boundary; invalid update leaves the old snapshot active. Preserve state diff.
-  - Upstream: [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm), [src/FileParsers.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/FileParsers.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/timeouts.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/timeouts.txt)
-- **`configuration.configuration-reload` — Configuration reload** (required). Reload parses a complete new configuration before replacing active settings; a failed reload retains the last known-good configuration.
-  - Acceptance: Fixture tests must assert successful atomic replacement and malformed-file rollback, including no partially applied values. Keep before/after snapshots and parser errors.
-  - Upstream: [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm), [src/FileParsers.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/FileParsers.pm)
 - **`configuration.configuration-persistence` — Configuration persistence** (required). Persisted changes are written in the compatible format with stable keys and are read back to the same typed values on restart.
   - Acceptance: Round-trip tests must preserve comments/unsupported entries according to policy and reproduce values; failed write leaves prior file intact and reports the path. Preserve fixture and round-trip diff.
   - Upstream: [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm), [src/FileParsers.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/FileParsers.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/timeouts.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/timeouts.txt)
-
 **Release Candidate**
 
+- **`configuration.dynamic-configuration-changes` — Dynamic configuration changes** (optional). Runtime changes become visible at a defined task boundary and cannot leave one decision using a mixture of old and new dependent values.
+  - Acceptance: A controlled task test must change a setting during a queued action and assert the documented snapshot boundary; invalid update leaves the old snapshot active. Preserve state diff.
+  - Upstream: [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm), [src/FileParsers.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/FileParsers.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/timeouts.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/timeouts.txt)
+- **`configuration.configuration-reload` — Configuration reload** (optional). Reload parses a complete new configuration before replacing active settings; a failed reload retains the last known-good configuration.
+  - Acceptance: Fixture tests must assert successful atomic replacement and malformed-file rollback, including no partially applied values. Keep before/after snapshots and parser errors.
+  - Upstream: [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm), [src/FileParsers.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/FileParsers.pm)
 - **`configuration.advanced-formats` — Advanced formats** (required). Advanced supported configuration constructs retain their documented quoting, escaping, multiline, and include semantics without executing arbitrary content.
   - Acceptance: Golden fixtures must test supported constructs and reject unsafe/unsupported syntax with file/line diagnostics; include cycles are bounded. Keep fixtures and parser output.
   - Upstream: [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm), [src/FileParsers.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/FileParsers.pm), [control/config.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/config.txt), [control/timeouts.txt](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/control/timeouts.txt)
-- **`configuration.extension-configuration` — Extension configuration** (required). Extension settings are namespaced to the owning extension and validated against its declared options before plugin initialization.
+- **`configuration.extension-configuration` — Extension configuration** (optional). Extension settings are namespaced to the owning extension and validated against its declared options before plugin initialization.
   - Acceptance: Two plugin config fixtures must remain isolated; unknown plugin or invalid option prevents that extension from starting without corrupting core configuration. Preserve init result and diagnostics.
   - Upstream: [src/Plugins.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Plugins.pm), [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm)
 - **`configuration.aliases` — Aliases** (required). Command aliases expand only at command boundaries using the configured arguments and do not recursively rewrite quoted text or unrelated message content.
@@ -880,42 +837,37 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`configuration.profiles` — Profiles** (required). A named profile provides an isolated overlay with explicit precedence over shared configuration and can be switched without stale values leaking between profiles.
   - Acceptance: Round-trip tests across two profiles must assert only declared overrides differ and returning restores original effective settings; invalid profile preserves active config. Keep snapshots.
   - Upstream: [plugins/profiles/profiles.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/profiles/profiles.pl), [src/Settings.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm)
-
 ### 16. Scripting & Extensions
-
-**Beta**
-
-- **`scripting.macro` — Macro** (required). Macro files parse supported triggers, delays, labels, and commands into a bounded execution plan; malformed blocks do not run partial commands.
-  - Acceptance: Parser and fake-clock fixtures must execute a declared macro in exact order and cancel it on malformed syntax, timeout, or stop; preserve macro file and action trace.
-  - Upstream: [plugins/macro/macro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/macro/macro.pl)
-- **`scripting.composite-commands` — Composite commands** (required). A composite command expands into registered commands with their arguments and stops at the first failed prerequisite or explicit cancellation.
-  - Acceptance: A command-sequence fixture must assert exact command order and propagation; unknown command and invalid arguments produce diagnostics without running later steps. Keep parsed plan and trace.
-  - Upstream: [plugins/macro/macro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/macro/macro.pl), [plugins/eventMacro/eventMacro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/eventMacro/eventMacro.pl), [src/Plugins.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Plugins.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
-- **`scripting.declarative-automations` — Declarative automations** (required). Declarative routines validate their trigger, conditions, and action references before execution and run only from a current event snapshot.
-  - Acceptance: Schema/evaluator fixtures must accept a valid routine and reject unknown actions/fields; simulation must show false conditions emit no action and failure terminates dependents. Preserve routine fixture and result.
-  - Upstream: [plugins/macro/macro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/macro/macro.pl), [plugins/eventMacro/eventMacro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/eventMacro/eventMacro.pl), [src/Plugins.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Plugins.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
 
 **Release Candidate**
 
-- **`scripting.eventmacro` — EventMacro** (required). EventMacro triggers only on matching supported events and evaluates its declared conditions before scheduling commands.
-  - Acceptance: A synthetic event stream must trigger exactly matching blocks once and ignore unrelated/duplicate events; malformed block and cancelled task produce no delayed command. Keep event trace.
+- **`scripting.macro` — Macro** (optional). An optional native post-MVP module provides programmable automation comparable to Macro capabilities. Legacy syntax and external plugin compatibility are not promised. The design remains subject to D15.
+  - Acceptance: After the native contract is approved, deterministic fixtures must demonstrate ordered execution, bounded delays and cancellation without partial execution on invalid input.
+  - Upstream: [plugins/macro/macro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/macro/macro.pl)
+- **`scripting.composite-commands` — Composite commands** (optional). A composite command expands into registered commands with their arguments and stops at the first failed prerequisite or explicit cancellation.
+  - Acceptance: A command-sequence fixture must assert exact command order and propagation; unknown command and invalid arguments produce diagnostics without running later steps. Keep parsed plan and trace.
+  - Upstream: [plugins/macro/macro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/macro/macro.pl), [plugins/eventMacro/eventMacro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/eventMacro/eventMacro.pl), [src/Plugins.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Plugins.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
+- **`scripting.declarative-automations` — Declarative automations** (optional). Declarative routines validate their trigger, conditions, and action references before execution and run only from a current event snapshot.
+  - Acceptance: Schema/evaluator fixtures must accept a valid routine and reject unknown actions/fields; simulation must show false conditions emit no action and failure terminates dependents. Preserve routine fixture and result.
+  - Upstream: [plugins/macro/macro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/macro/macro.pl), [plugins/eventMacro/eventMacro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/eventMacro/eventMacro.pl), [src/Plugins.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Plugins.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
+- **`scripting.eventmacro` — EventMacro** (optional). The optional native post-MVP macro module may evaluate event-driven automation. Its contract is separate from external plugins and does not require legacy syntax.
+  - Acceptance: After contract approval, synthetic events must trigger only matching routines and suppress cancelled or duplicate work.
   - Upstream: [plugins/eventMacro/eventMacro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/eventMacro/eventMacro.pl)
-- **`scripting.conditions` — Conditions** (required). Script conditions parse into a bounded expression tree and evaluate deterministically against typed values; unknown functions or incompatible operands fail explicitly.
+- **`scripting.conditions` — Conditions** (optional). Script conditions parse into a bounded expression tree and evaluate deterministically against typed values; unknown functions or incompatible operands fail explicitly.
   - Acceptance: Table-driven parser/evaluator tests must assert true/false/error for supported comparisons and reject unsupported operators without executing actions. Preserve expression fixtures.
   - Upstream: [plugins/macro/macro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/macro/macro.pl), [plugins/eventMacro/eventMacro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/eventMacro/eventMacro.pl), [src/Plugins.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Plugins.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
-- **`scripting.variables` — Variables** (required). Script variables have declared scope and lifetime, retain typed values across the specified blocks, and do not leak between independent sessions.
+- **`scripting.variables` — Variables** (optional). Script variables have declared scope and lifetime, retain typed values across the specified blocks, and do not leak between independent sessions.
   - Acceptance: A multi-script test must assert local/global lifetime and session isolation; undefined or incompatible assignment returns a diagnostic rather than a fabricated value. Keep state snapshots.
   - Upstream: [plugins/macro/macro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/macro/macro.pl), [plugins/eventMacro/eventMacro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/eventMacro/eventMacro.pl), [src/Plugins.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Plugins.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
-- **`scripting.functions` — Functions** (required). Callable script functions validate argument count/types and return a defined result or error to the caller.
+- **`scripting.functions` — Functions** (optional). Callable script functions validate argument count/types and return a defined result or error to the caller.
   - Acceptance: Function fixtures must assert successful return, wrong-argument errors, and nested failure propagation; recursion/step limits stop runaway execution. Preserve test program and trace.
   - Upstream: [plugins/macro/macro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/macro/macro.pl), [plugins/eventMacro/eventMacro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/eventMacro/eventMacro.pl), [src/Plugins.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Plugins.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
-- **`scripting.hooks` — Hooks** (required). Extension hooks run only for registered event names and in documented order, and one failing hook cannot corrupt core event dispatch.
+- **`scripting.hooks` — Hooks** (optional). Extension hooks run only for registered event names and in documented order, and one failing hook cannot corrupt core event dispatch.
   - Acceptance: Plugin fixtures must assert registration/order and isolated failure handling; unregistering a plugin prevents later callbacks. Keep hook trace.
   - Upstream: [src/Plugins.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Plugins.pm)
-- **`scripting.extension-api` — Extension API** (required). The extension API exposes documented typed events and commands with lifecycle-scoped registration and explicit errors for unsupported operations.
+- **`scripting.extension-api` — Extension API** (optional). The extension API exposes documented typed events and commands with lifecycle-scoped registration and explicit errors for unsupported operations.
   - Acceptance: A minimal test extension must register, receive one event, unregister, and fail predictably on an unsupported call; preserve API fixture and lifecycle output.
   - Upstream: [plugins/macro/macro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/macro/macro.pl), [plugins/eventMacro/eventMacro.pl](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/eventMacro/eventMacro.pl), [src/Plugins.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Plugins.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm)
-
 ### 17. User Interface
 
 **Prototype**
@@ -929,7 +881,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`ui.basic-commands` — Basic commands** (required). Basic control commands parse their documented arguments and return a clear success or usage error without sending unrelated protocol actions.
   - Acceptance: Table-driven command tests must exercise one valid form and invalid/missing arguments for each exposed basic command; keep command registry and result snapshot.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-
 **Alpha**
 
 - **`ui.character-status-view` — Character status view** (required). The status view renders only the current server-confirmed character values and labels unknown fields as unavailable.
@@ -947,7 +898,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`ui.control-commands` — Control commands** (required). Control commands pause, resume, stop, or change mode through the shared scheduler and report the resulting state transition.
   - Acceptance: Command-state tests must prove each allowed transition and reject commands not valid in the current state; stopping prevents later queued actions. Preserve command and event trace.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-
 **Beta**
 
 - **`ui.experience-reports` — Experience reports** (required). Experience reports derive rates and deltas from timestamped server-confirmed experience samples and show insufficient-data state instead of a fabricated rate.
@@ -965,31 +915,29 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`ui.interactive-configuration` — Interactive configuration** (required). Interactive configuration displays the current typed value, validates user input before applying it, and reports write/reload errors without losing the previous value.
   - Acceptance: CLI tests must cover valid change, invalid range, cancel, and persistence failure; active setting remains unchanged on failure. Keep input/output capture.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
+**Stable**
 
-**Release Candidate**
-
-- **`ui.graphical-interface` — Graphical interface** (required). The optional GUI, if enabled for the milestone, exposes session controls and status through the same public state/actions as the CLI and does not own protocol state.
+- **`ui.graphical-interface` — Graphical interface** (optional). The optional GUI, if enabled for the milestone, exposes session controls and status through the same public state/actions as the CLI and does not own protocol state. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: A headless UI contract test must verify controls invoke shared commands and status updates from fixture events; no GUI availability is reported until an actual supported implementation passes. Keep platform test evidence.
   - Upstream: [src/Interface/Wx.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Wx.pm), [src/Interface/Win32.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Win32.pm)
-- **`ui.visual-map` — Visual map** (required). The map view plots actors and the local character at server-confirmed coordinates in the active field and marks unknown/out-of-bounds positions distinctly.
+- **`ui.visual-map` — Visual map** (optional). The map view plots actors and the local character at server-confirmed coordinates in the active field and marks unknown/out-of-bounds positions distinctly. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: A field/world fixture must render exact entity coordinates and clear the map on field change; missing field or invalid location must not place actors at an arbitrary cell. Preserve render snapshot.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-- **`ui.route-view` — Route view** (required). The route view displays the current planned path separately from confirmed position and updates when a route is replanned or cancelled.
+- **`ui.route-view` — Route view** (optional). The route view displays the current planned path separately from confirmed position and updates when a route is replanned or cancelled. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: A deterministic navigation state fixture must show the route endpoints and confirmed location separately; cancellation removes the stale path. Keep visual or text snapshot.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-- **`ui.equipment-view` — Equipment view** (required). Equipment view maps confirmed equipped item IDs to slots and distinguishes pending changes from server-confirmed changes.
+- **`ui.equipment-view` — Equipment view** (optional). Equipment view maps confirmed equipped item IDs to slots and distinguishes pending changes from server-confirmed changes. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: A fixed equipment state must render slot/item pairs and pending markers; a rejected equip restores the confirmed display. Preserve snapshot.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-- **`ui.skills-view` — Skills view** (required). Skills view lists learned levels and current cooldown/availability from server state and distinguishes unavailable metadata.
+- **`ui.skills-view` — Skills view** (optional). Skills view lists learned levels and current cooldown/availability from server state and distinguishes unavailable metadata. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: A skill fixture must render exact learned skills and cooldown boundary; unknown IDs remain labeled unknown without guessed descriptions. Keep snapshot.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-- **`ui.dialogue-view` — Dialogue view** (required). Dialogue view presents the current server prompt and valid choices, disabling stale choices after the prompt changes or closes.
+- **`ui.dialogue-view` — Dialogue view** (optional). Dialogue view presents the current server prompt and valid choices, disabling stale choices after the prompt changes or closes. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: Protocol UI fixtures must update choices on each prompt and reject clicks against stale prompt IDs; preserve interaction trace.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-- **`ui.session-management` — Session management** (required). Session controls display independent connection stages and allow stopping a session without leaving pending tasks or stale identity visible.
+- **`ui.session-management` — Session management** (optional). Session controls display independent connection stages and allow stopping a session without leaving pending tasks or stale identity visible. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: State-machine UI tests must cover connect, in-game, disconnect, and stop; stopped session clears identity and cancels work. Keep output snapshot and task trace.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-
 ### 18. Reliability & Performance
 
 **Foundation**
@@ -1012,7 +960,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`reliability.ci` — CI** (required). Continuous integration runs formatting, lint, and test checks on the declared supported toolchain and reports a failing check against the commit that introduced it.
   - Acceptance: A workflow validation must show all required jobs run on a sample pull request and fail when a controlled check fails; keep workflow run evidence.
   - Upstream: no direct implementation/source location identified in the reviewed master; behavior requires a separate RustKore design or validation decision.
-
 **Prototype**
 
 - **`reliability.deterministic-state` — Deterministic state** (required). Given the same ordered input events and configuration, the state reducer produces the same world/session state without reading wall-clock or randomness implicitly.
@@ -1024,7 +971,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`reliability.error-handling` — Error handling** (required). Errors carry operation and recovery classification through public boundaries, and callers can distinguish retryable, user-correctable, and fatal failures.
   - Acceptance: Injected failures across parser, transport, task, and storage adapters must map to the expected error class and stop/retry policy; preserve test matrix.
   - Upstream: [src/ErrorHandler.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ErrorHandler.pm), [src/Utils/Exceptions.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Utils/Exceptions.pm)
-
 **Alpha**
 
 - **`reliability.session-stability` — Session stability** (required). A session maintains valid transitions under packet bursts, timeouts, disconnects, and reconnects without duplicated identity or leaked active tasks.
@@ -1039,7 +985,6 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`reliability.recovery` — Recovery** (required). Recoverable faults return the client to a known state and require fresh confirmation before resuming actions; fatal faults stop automation and retain an actionable diagnostic.
   - Acceptance: Fault-injection tests at connect, parse, movement, and task stages must assert cleanup and no stale action after recovery; preserve error and transition trace.
   - Upstream: [src/ErrorHandler.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/ErrorHandler.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm)
-
 **Beta**
 
 - **`reliability.long-running-automation` — Long-running automation** (required). Long-running routines periodically reconcile server state and release completed/expired task resources rather than accumulating duplicate work.
@@ -1048,19 +993,17 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`reliability.routine-coordination` — Routine coordination** (required). Combat, navigation, storage, and commerce routines acquire/release declared action ownership and cannot issue conflicting movement or interaction commands concurrently.
   - Acceptance: A deterministic competing-task schedule must prove one owner per exclusive resource and release on success/error/cancel; keep scheduler trace.
   - Upstream: [src/TaskManager.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/TaskManager.pm), [src/AI/CoreLogic.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI/CoreLogic.pm)
-
+- **`reliability.multiple-sessions` — Multiple sessions** (required). Two logical sessions keep mutable state and credentials isolated. Failure boundaries and resource limits are explicit without prescribing a process topology.
+  - Acceptance: Run two isolated sessions with load or failure in one; verify no cross-session corruption and record latency and failure boundaries.
+  - Upstream: [src/Network/DirectConnection.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/DirectConnection.pm), [src/Globals.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Globals.pm)
 **Release Candidate**
 
 - **`reliability.cross-platform-tests` — Cross-platform tests** (required). The same deterministic core fixtures pass on supported stable Rust targets for Windows, Linux, and macOS, with platform-specific adapters isolated.
   - Acceptance: CI matrix evidence must report target/toolchain and test results for each declared OS; a skipped platform job is not counted as passing. Preserve workflow results.
   - Upstream: [.github/workflows](https://github.com/OpenKore/openkore/tree/a440c7fc842767f7e413b258f63acbd34425b000/.github/workflows), [Makefile](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/Makefile)
-- **`reliability.multiple-sessions` — Multiple sessions** (required). Independent sessions maintain separate sockets, characters, state, timers, and task queues without cross-session event leakage.
-  - Acceptance: A two-session simulation must interleave identical actor IDs and prove each snapshot remains isolated; closing one session leaves the other active. Keep two-session trace.
-  - Upstream: [src/Network/DirectConnection.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/DirectConnection.pm), [src/Globals.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Globals.pm)
 - **`reliability.comparative-regressions` — Comparative regressions** (required). Correctness/performance baselines are compared only for equivalent workload, toolchain, and environment, with regressions tied to measured data rather than a subjective estimate.
   - Acceptance: A paired benchmark run must verify workload hash and environment match and report raw samples plus threshold; unmatched runs are rejected. Preserve baseline and comparison output.
   - Upstream: [src/test](https://github.com/OpenKore/openkore/tree/a440c7fc842767f7e413b258f63acbd34425b000/src/test), [src/Utils/Benchmark.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Utils/Benchmark.pm)
-
 **Stable**
 
 - **`reliability.documentation` — Documentation** (required). Stable-scope documentation lists supported platforms, configuration formats, known limitations, and reproducible install/run/test steps that match the release artifact.
@@ -1084,35 +1027,21 @@ Foundation is a planning milestone; verify its catalog requirements individually
 
 ### Prototype
 
-- [ ] Connect to a server.
-- [ ] Select a character.
-- [ ] Enter a map.
-- [ ] Identify actors.
-- [ ] Move.
-- [ ] Confirm arrival.
+- [ ] Connect, select a character, enter a map and identify actors.
+- [ ] Navigate with confirmed arrival.
+- [ ] Select and approach targets, perform normal combat and an offensive skill, and repeat autonomously.
 
 ### Alpha
 
-- [ ] Connect.
-- [ ] Navigate within a map.
-- [ ] Select targets.
-- [ ] Fight.
-- [ ] Use skills.
-- [ ] Collect items.
-- [ ] Recover HP/SP.
-- [ ] Repeat the cycle autonomously.
+- [ ] Demonstrate local hunting, collection, inventory, recovery, equipment and configuration.
+- [ ] Interrupt and revalidate before resuming.
 
 ### Beta
 
-- [ ] Leave town.
-- [ ] Reach the lockMap.
-- [ ] Fight.
-- [ ] Collect items.
-- [ ] Return.
-- [ ] Store items.
-- [ ] Sell items.
-- [ ] Buy supplies.
-- [ ] Restart the cycle.
+- [ ] Demonstrate the complete hunt, logistics, resupply and return cycle.
+- [ ] Verify NPC dialogue, equipment, storage, purchase and sale outcomes.
+- [ ] Qualify safe death handling, two isolated sessions and three operating systems.
+- [ ] Confirm the Beta/MVP mapping through D22 before treating it as approved.
 
 ### Release Candidate
 
