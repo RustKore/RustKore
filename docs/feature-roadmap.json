@@ -1296,8 +1296,8 @@
       "categoryId": "combat",
       "title": "Tank mode",
       "description": "tankMode selects the configured protection behavior for eligible allies or targets and does not redirect attacks toward unrelated actors.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A party/combat fixture must exercise matching and nonmatching entities and verify only the configured target is protected; stale party membership or invalid target disables tank action. Keep config and decision trace."
       ],
@@ -1494,8 +1494,8 @@
       "categoryId": "skills",
       "title": "Party skills",
       "description": "A party skill targets only eligible current party members under its configured condition and never treats nonmembers as recipients.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A party membership fixture plus authorized protocol test must verify recipient selection and server-confirmed effects; stale membership and rejected cast must not be recorded as success. Keep sanitized packet trace."
       ],
