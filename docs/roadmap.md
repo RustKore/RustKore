@@ -44,7 +44,7 @@ The [architecture specification](architecture.md) is the scope authority. The [f
 | Prototype | M1–M3 connection, world interpretation, local navigation, combat and offensive skill with autonomous repetition |
 | Alpha | M4–M6 local hunting, inventory, recovery, equipment, interruption and resumption |
 | MVP | Inter-map navigation, NPC dialogue, storage, buying, selling, resupply and return to hunting; integrated safety and portability qualification |
-| Later | M9 programmable automation and advanced configuration, M10 external extensions and desktop work |
+| Later | M9 programmable automation and advanced configuration, M10 external extensions and optional Desktop work |
 
 M7 covers cross-cutting performance and failure validation. The historical M8 covers inter-map and NPC work. D22 still requires approval of the proposed Beta/MVP mapping. D34 gates public distribution. Each feature requires documented useful configuration and evidence appropriate to its scope.
 
@@ -55,3 +55,10 @@ D21 governs licensing and D37 governs data provenance. A production slice requir
 The MVP requires a safe stop after death. Automatic respawn and return remain subject to D43. Validate two isolated sessions and the three operating systems without assuming process topology or a fixed scale target. D11 and D28 remain subject to qualification.
 
 The task registry and operational evidence reside in the coordinator. A planned milestone or approved design does not establish implementation or integration.
+
+
+## Desktop development track
+
+The [Desktop subsystem specification](desktop.md) defines UI-00–UI-02 as separately authorized, isolated research. UI-03–UI-05 follow MVP qualification and scoped contract approval. UI-E1–UI-E4 are independent optional evolutions. These references are planning keys, not D1 task IDs or additional release milestones.
+
+The [functional catalog](feature-roadmap.json) retains existing IDs. Desktop-only entries are optional post-MVP work. Their placement in the existing release grouping does not make them a dependency of the headless client. Map actual tasks to reviewed decision units and existing task dependencies before release. Desktop investigations must not depend on their own conclusions or block Foundation, Prototype, Alpha or MVP.

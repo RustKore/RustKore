@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "1.1.0",
+  "catalogVersion": "1.2.0",
   "source": {
     "repository": "https://github.com/OpenKore/openkore",
     "branch": "master",
@@ -11,7 +11,9 @@
     "reviewedOn": "2026-11-26",
     "reviewMethod": "Read-only review of all 278 catalog entries against the official OpenKore master checkout at this revision. Compared with the initial survey revision; all 70 referenced source paths exist at the reviewed revision. The only upstream source change since the initial survey was in src/AI/CoreLogic.pm and its queued-loot/auto-attack coordination behavior is reflected in ai.combat-coordination. File links identify supporting locations and do not claim full behavioral parity; protocol-dependent behavior still requires authorized integration fixtures.",
     "scopeBaseline": "RK-MVP-2026-12-15-r1.2",
-    "scopeReviewNote": "Candidate scope reconciliation. Historical upstream links retain their recorded provenance; feature behavior and implementation are not verified by this edit. Milestone and required changes need reviewed importer migration before application."
+    "scopeReviewNote": "Candidate scope reconciliation. Historical upstream links retain their recorded provenance; feature behavior and implementation are not verified by this edit. Milestone and required changes need reviewed importer migration before application.",
+    "desktopSubsystem": "docs/desktop.md",
+    "desktopScope": "Candidate post-MVP subsystem. Optional entries do not gate the headless client; release grouping is for navigation only."
   },
   "milestones": [
     {
@@ -4166,9 +4168,9 @@
       "id": "ui.graphical-interface",
       "categoryId": "ui",
       "title": "Graphical interface",
-      "description": "The optional GUI, if enabled for the milestone, exposes session controls and status through the same public state/actions as the CLI and does not own protocol state.",
-      "milestoneId": "rc",
-      "required": true,
+      "description": "The optional GUI, if enabled for the milestone, exposes session controls and status through the same public state/actions as the CLI and does not own protocol state. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.",
+      "milestoneId": "stable",
+      "required": false,
       "acceptanceCriteria": [
         "A headless UI contract test must verify controls invoke shared commands and status updates from fixture events; no GUI availability is reported until an actual supported implementation passes. Keep platform test evidence."
       ],
@@ -4181,9 +4183,9 @@
       "id": "ui.visual-map",
       "categoryId": "ui",
       "title": "Visual map",
-      "description": "The map view plots actors and the local character at server-confirmed coordinates in the active field and marks unknown/out-of-bounds positions distinctly.",
-      "milestoneId": "rc",
-      "required": true,
+      "description": "The map view plots actors and the local character at server-confirmed coordinates in the active field and marks unknown/out-of-bounds positions distinctly. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.",
+      "milestoneId": "stable",
+      "required": false,
       "acceptanceCriteria": [
         "A field/world fixture must render exact entity coordinates and clear the map on field change; missing field or invalid location must not place actors at an arbitrary cell. Preserve render snapshot."
       ],
@@ -4198,9 +4200,9 @@
       "id": "ui.route-view",
       "categoryId": "ui",
       "title": "Route view",
-      "description": "The route view displays the current planned path separately from confirmed position and updates when a route is replanned or cancelled.",
-      "milestoneId": "rc",
-      "required": true,
+      "description": "The route view displays the current planned path separately from confirmed position and updates when a route is replanned or cancelled. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.",
+      "milestoneId": "stable",
+      "required": false,
       "acceptanceCriteria": [
         "A deterministic navigation state fixture must show the route endpoints and confirmed location separately; cancellation removes the stale path. Keep visual or text snapshot."
       ],
@@ -4215,9 +4217,9 @@
       "id": "ui.equipment-view",
       "categoryId": "ui",
       "title": "Equipment view",
-      "description": "Equipment view maps confirmed equipped item IDs to slots and distinguishes pending changes from server-confirmed changes.",
-      "milestoneId": "rc",
-      "required": true,
+      "description": "Equipment view maps confirmed equipped item IDs to slots and distinguishes pending changes from server-confirmed changes. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.",
+      "milestoneId": "stable",
+      "required": false,
       "acceptanceCriteria": [
         "A fixed equipment state must render slot/item pairs and pending markers; a rejected equip restores the confirmed display. Preserve snapshot."
       ],
@@ -4232,9 +4234,9 @@
       "id": "ui.skills-view",
       "categoryId": "ui",
       "title": "Skills view",
-      "description": "Skills view lists learned levels and current cooldown/availability from server state and distinguishes unavailable metadata.",
-      "milestoneId": "rc",
-      "required": true,
+      "description": "Skills view lists learned levels and current cooldown/availability from server state and distinguishes unavailable metadata. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.",
+      "milestoneId": "stable",
+      "required": false,
       "acceptanceCriteria": [
         "A skill fixture must render exact learned skills and cooldown boundary; unknown IDs remain labeled unknown without guessed descriptions. Keep snapshot."
       ],
@@ -4249,9 +4251,9 @@
       "id": "ui.dialogue-view",
       "categoryId": "ui",
       "title": "Dialogue view",
-      "description": "Dialogue view presents the current server prompt and valid choices, disabling stale choices after the prompt changes or closes.",
-      "milestoneId": "rc",
-      "required": true,
+      "description": "Dialogue view presents the current server prompt and valid choices, disabling stale choices after the prompt changes or closes. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.",
+      "milestoneId": "stable",
+      "required": false,
       "acceptanceCriteria": [
         "Protocol UI fixtures must update choices on each prompt and reject clicks against stale prompt IDs; preserve interaction trace."
       ],
@@ -4266,9 +4268,9 @@
       "id": "ui.session-management",
       "categoryId": "ui",
       "title": "Session management",
-      "description": "Session controls display independent connection stages and allow stopping a session without leaving pending tasks or stale identity visible.",
-      "milestoneId": "rc",
-      "required": true,
+      "description": "Session controls display independent connection stages and allow stopping a session without leaving pending tasks or stale identity visible. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.",
+      "milestoneId": "stable",
+      "required": false,
       "acceptanceCriteria": [
         "State-machine UI tests must cover connect, in-game, disconnect, and stop; stopped session clears identity and cancels work. Keep output snapshot and task trace."
       ],

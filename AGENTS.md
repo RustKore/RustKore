@@ -15,7 +15,7 @@
 - Prefer measured improvements; record workload, hardware, compiler/profile, baseline, correctness checks, runtime and memory where relevant. Do not claim speedups from language choice alone.
 - Support stable Rust on Windows, Linux and macOS (Apple Silicon included). Minimize dependencies and unsafe code; document any exceptions.
 - Treat malformed data, disconnects, cancellations, stale state and unknown protocol versions as explicit cases, not panics.
-- Do not implement a GUI, plugin runtime, macro engine or broad protocol support during the MVP.
+- Follow docs/README.md for document authority. Desktop is a proposed post-MVP subsystem in docs/desktop.md. Its research may proceed only with authorization and must not gate MVP. Keep the Core and headless build independent of GUI dependencies. Do not implement a GUI, plugin runtime, macro engine or broad protocol support during the MVP. Toolkit, topology and addon choices remain subject to review.
 
 ## Collaborative workflow
 1. Consult project context, progress and tasks through the RustKore MCP. Reserve an available task before editing; respect dependencies and lease heartbeat.

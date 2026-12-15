@@ -4,7 +4,7 @@
 
 ## Source and provenance
 
-- Catalog version: **1.1.0** (candidate)
+- Catalog version: **1.2.0** (candidate)
 - Upstream repository: [https://github.com/OpenKore/openkore](https://github.com/OpenKore/openkore/tree/master)
 - Branch consulted: `master`
 - Exact master revision reviewed on 2026-11-26: [`a440c7fc842767f7e413b258f63acbd34425b000`](https://github.com/OpenKore/openkore/tree/a440c7fc842767f7e413b258f63acbd34425b000)
@@ -12,6 +12,8 @@
 - Each listed source link points to the inspected upstream revision. It supports the described mapping; it is not a claim of complete behavior parity.
 - Protocol- or server-dependent requirements need integration evidence in an authorized environment. Do not infer unsupported server behavior from a generic packet or option name.
 - The structured JSON in this directory is the versioned source of feature scope. D1 stores current state, task associations, evidence, verifier identity, and state history.
+
+Desktop-only entries are optional post-MVP work. Their Stable grouping is for catalog navigation and does not gate the headless release. See [Desktop](desktop.md) for UI-00–UI-05 and optional evolutions.
 
 ## Release milestones
 
@@ -913,27 +915,27 @@ Feature state is stored separately in D1: `planned`, `developing`, `testing`, or
 - **`ui.interactive-configuration` — Interactive configuration** (required). Interactive configuration displays the current typed value, validates user input before applying it, and reports write/reload errors without losing the previous value.
   - Acceptance: CLI tests must cover valid change, invalid range, cancel, and persistence failure; active setting remains unchanged on failure. Keep input/output capture.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-**Release Candidate**
+**Stable**
 
-- **`ui.graphical-interface` — Graphical interface** (required). The optional GUI, if enabled for the milestone, exposes session controls and status through the same public state/actions as the CLI and does not own protocol state.
+- **`ui.graphical-interface` — Graphical interface** (optional). The optional GUI, if enabled for the milestone, exposes session controls and status through the same public state/actions as the CLI and does not own protocol state. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: A headless UI contract test must verify controls invoke shared commands and status updates from fixture events; no GUI availability is reported until an actual supported implementation passes. Keep platform test evidence.
   - Upstream: [src/Interface/Wx.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Wx.pm), [src/Interface/Win32.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Win32.pm)
-- **`ui.visual-map` — Visual map** (required). The map view plots actors and the local character at server-confirmed coordinates in the active field and marks unknown/out-of-bounds positions distinctly.
+- **`ui.visual-map` — Visual map** (optional). The map view plots actors and the local character at server-confirmed coordinates in the active field and marks unknown/out-of-bounds positions distinctly. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: A field/world fixture must render exact entity coordinates and clear the map on field change; missing field or invalid location must not place actors at an arbitrary cell. Preserve render snapshot.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-- **`ui.route-view` — Route view** (required). The route view displays the current planned path separately from confirmed position and updates when a route is replanned or cancelled.
+- **`ui.route-view` — Route view** (optional). The route view displays the current planned path separately from confirmed position and updates when a route is replanned or cancelled. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: A deterministic navigation state fixture must show the route endpoints and confirmed location separately; cancellation removes the stale path. Keep visual or text snapshot.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-- **`ui.equipment-view` — Equipment view** (required). Equipment view maps confirmed equipped item IDs to slots and distinguishes pending changes from server-confirmed changes.
+- **`ui.equipment-view` — Equipment view** (optional). Equipment view maps confirmed equipped item IDs to slots and distinguishes pending changes from server-confirmed changes. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: A fixed equipment state must render slot/item pairs and pending markers; a rejected equip restores the confirmed display. Preserve snapshot.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-- **`ui.skills-view` — Skills view** (required). Skills view lists learned levels and current cooldown/availability from server state and distinguishes unavailable metadata.
+- **`ui.skills-view` — Skills view** (optional). Skills view lists learned levels and current cooldown/availability from server state and distinguishes unavailable metadata. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: A skill fixture must render exact learned skills and cooldown boundary; unknown IDs remain labeled unknown without guessed descriptions. Keep snapshot.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-- **`ui.dialogue-view` — Dialogue view** (required). Dialogue view presents the current server prompt and valid choices, disabling stale choices after the prompt changes or closes.
+- **`ui.dialogue-view` — Dialogue view** (optional). Dialogue view presents the current server prompt and valid choices, disabling stale choices after the prompt changes or closes. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: Protocol UI fixtures must update choices on each prompt and reject clicks against stale prompt IDs; preserve interaction trace.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
-- **`ui.session-management` — Session management** (required). Session controls display independent connection stages and allow stopping a session without leaving pending tasks or stale identity visible.
+- **`ui.session-management` — Session management** (optional). Session controls display independent connection stages and allow stopping a session without leaving pending tasks or stale identity visible. This is an optional post-MVP Desktop presentation of existing Core capabilities; it does not gate headless delivery.
   - Acceptance: State-machine UI tests must cover connect, in-game, disconnect, and stop; stopped session clears identity and cancels work. Keep output snapshot and task trace.
   - Upstream: [src/Interface/Console.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface/Console.pm), [src/Commands.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Commands.pm), [src/Interface.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Interface.pm), [src/Log.pm](https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Log.pm)
 ### 18. Reliability & Performance

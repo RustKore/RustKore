@@ -63,6 +63,8 @@ Separate static geometry from dynamic navigation state and planning from executi
 
 Native YAML is approved under D14. Configuration is modular, useful by default and customizable. Schema, parser, vocabulary, defaults, precedence and composition remain under D49–D54/D62. Prepare typed values on load. Validate syntax, structure and semantics. Distinguish invalid files from temporarily unknown game facts. Diagnose file, field and reason. Preserve user preferences and avoid silent overrides. Offer examples only for delivered capabilities. D56 requires user tests for a complete routine, recovery, conflicts and diagnostics. Reload and visual editing are later work.
 
+The proposed [Desktop subsystem](desktop.md) is post-MVP. It shares the semantic Application API with CLI and automation. Its read-only projections cannot become authoritative session state. Capture the intended target and relevant preconditions at interaction time, then revalidate them in the Core. A selection change cannot redirect an earlier command. Visual consumers may lose replaceable telemetry with an explicit gap and resynchronization, while essential results remain recoverable under the approved retention policy. Rendering and diagnostic cadence must not drive gameplay progress. Desktop layout preferences stay separate from gameplay YAML.
+
 CLI and automation share semantic operations. Manual, auto, pause and stop are separate from connection state. Pause does not imply logout or reversal. Stop prevents new actions and exposes outcomes. D17/D18/D47/D50 govern interfaces and mode behavior.
 
 ## Engineering and evidence

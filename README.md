@@ -8,7 +8,7 @@ An independent Rust client for automation in authorized Ragnarok Online environm
 
 - Deliver a headless CLI for preparing, automating and supervising sessions.
 - Demonstrate autonomous combat in Prototype, a local hunting cycle in Alpha, and a complete logistics and resupply cycle in the MVP.
-- Use native YAML configuration. Legacy conversion, programmable macros, external plugins and GUI are post-MVP.
+- Use native YAML configuration. Legacy conversion, programmable macros, external plugins and the [Desktop](docs/desktop.md) are post-MVP.
 - Support macOS, Linux and Windows. The qualification matrix remains subject to D28.
 - Measure correctness, performance and resource usage under reproducible workloads.
 
@@ -16,7 +16,7 @@ An independent Rust client for automation in authorized Ragnarok Online environm
 
 The [coordination workspace](https://rustkore.dev) is external to the client runtime. This repository contains the software and its versioned scope. No working client is claimed.
 
-Read the [architecture and scope](docs/architecture.md), [roadmap](docs/roadmap.md), [functional catalog](docs/feature-roadmap.json) and [AGENTS.md](AGENTS.md). Product and contract approvals are tracked in the workspace. A decision direction does not automatically approve its implementation details.
+Read the [documentation index](docs/README.md), [architecture and scope](docs/architecture.md), [roadmap](docs/roadmap.md), [functional catalog](docs/feature-roadmap.json) and [AGENTS.md](AGENTS.md). Product and contract approvals are tracked in the workspace. A decision direction does not automatically approve its implementation details.
 
 Use a task-specific branch and independent review. Do not commit credentials, personal data or proprietary game assets. Public distribution requires D34 approval.
 
