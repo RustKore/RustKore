@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "1.0.1",
+  "catalogVersion": "1.1.0",
   "source": {
     "repository": "https://github.com/OpenKore/openkore",
     "branch": "master",
@@ -9,7 +9,9 @@
     "reference": "https://github.com/OpenKore/openkore/tree/master",
     "reviewedMasterRevision": "a440c7fc842767f7e413b258f63acbd34425b000",
     "reviewedOn": "2026-11-26",
-    "reviewMethod": "Read-only review of all 278 catalog entries against the official OpenKore master checkout at this revision. Compared with the initial survey revision; all 70 referenced source paths exist at the reviewed revision. The only upstream source change since the initial survey was in src/AI/CoreLogic.pm and its queued-loot/auto-attack coordination behavior is reflected in ai.combat-coordination. File links identify supporting locations and do not claim full behavioral parity; protocol-dependent behavior still requires authorized integration fixtures."
+    "reviewMethod": "Read-only review of all 278 catalog entries against the official OpenKore master checkout at this revision. Compared with the initial survey revision; all 70 referenced source paths exist at the reviewed revision. The only upstream source change since the initial survey was in src/AI/CoreLogic.pm and its queued-loot/auto-attack coordination behavior is reflected in ai.combat-coordination. File links identify supporting locations and do not claim full behavioral parity; protocol-dependent behavior still requires authorized integration fixtures.",
+    "scopeBaseline": "RK-MVP-2026-12-15-r1.2",
+    "scopeReviewNote": "Candidate scope reconciliation. Historical upstream links retain their recorded provenance; feature behavior and implementation are not verified by this edit. Milestone and required changes need reviewed importer migration before application."
   },
   "milestones": [
     {
@@ -24,7 +26,7 @@
       "id": "prototype",
       "name": "Prototype",
       "version": "v0.1",
-      "objective": "Connection, world interpretation and movement",
+      "objective": "Connection, world interpretation, local navigation and basic autonomous combat",
       "status": "planned",
       "order": 2
     },
@@ -32,7 +34,7 @@
       "id": "alpha",
       "name": "Alpha",
       "version": "v0.2",
-      "objective": "First usable combat and gathering release",
+      "objective": "Local hunting, collection, recovery, interruption and resumption",
       "status": "planned",
       "order": 3
     },
@@ -40,7 +42,7 @@
       "id": "beta",
       "name": "Beta",
       "version": "v0.5",
-      "objective": "Complete automation cycles",
+      "objective": "Complete hunting and logistics cycle candidate; MVP mapping pending D22",
       "status": "planned",
       "order": 4
     },
@@ -331,8 +333,8 @@
       "categoryId": "networking",
       "title": "Character creation",
       "description": "Character creation sends the requested appearance and slot fields to a server profile that supports creation and reports the server's accepted character record; validation failure does not select a nonexistent character.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "Against an authorized test server, submit valid and invalid creation requests and assert the returned slot/identity or rejection; no local character is added before server confirmation. Keep sanitized request/response evidence."
       ],
@@ -347,8 +349,8 @@
       "categoryId": "networking",
       "title": "PIN",
       "description": "When the selected server requires a PIN, the client sends the PIN challenge response using that profile's supported exchange and proceeds only on server acceptance.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A protocol fixture must exercise accepted PIN, rejected PIN, and timeout responses; only acceptance may continue authentication, and the PIN must not appear in logs or persisted diagnostics. Retain redacted integration trace."
       ],
@@ -363,8 +365,8 @@
       "categoryId": "networking",
       "title": "OTP",
       "description": "For a server profile that requests a one-time code, the client prompts or obtains the configured OTP input and sends it in the corresponding authentication stage; rejection or expiry returns to an unauthenticated state.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "An authorized protocol fixture must exercise OTP challenge, valid response, invalid response, and expired response; assert stage ordering and that secrets are redacted. Store the sanitized exchange trace."
       ],
@@ -410,7 +412,7 @@
       "title": "Server profiles",
       "description": "A named profile supplies a complete, validated set of endpoint, protocol, and region settings and is selected as one unit for connection and decoding.",
       "milestoneId": "rc",
-      "required": true,
+      "required": false,
       "acceptanceCriteria": [
         "Profile parsing tests must load two distinct profiles and assert endpoint/parser selection; missing required values and duplicate names must be reported before network startup. Preserve redacted profile fixtures."
       ],
@@ -425,7 +427,7 @@
       "title": "Authorized proxy modes",
       "description": "A proxy mode is enabled only when the operator explicitly configures the supported local forwarding endpoint; it forwards permitted client traffic while preserving packet boundaries and reports upstream loss.",
       "milestoneId": "rc",
-      "required": true,
+      "required": false,
       "acceptanceCriteria": [
         "A loopback client/server integration test must verify bidirectional byte preservation and disconnect propagation; invalid bind targets or disabled proxy mode must not open a listener. Keep a local trace and configuration fixture."
       ],
@@ -660,8 +662,8 @@
       "categoryId": "world",
       "title": "Automatic attribute distribution",
       "description": "Configured attribute targets consume available stat points in the configured order and stop when targets are met or the server reports no points remain.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A pure allocator fixture must produce the exact ordered requests for multiple target profiles; insufficient points, invalid target, or rejected server response must not be recorded as allocated. Keep allocation and response assertions."
       ],
@@ -675,8 +677,8 @@
       "categoryId": "world",
       "title": "Automatic skill point distribution",
       "description": "Configured skill priorities spend only currently available job points on eligible skills and obey each skill's prerequisites and maximum level.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A deterministic skill-tree fixture must assert the chosen skill order and resulting levels; unmet prerequisite, insufficient points, or server rejection must stop subsequent requests. Save fixture and request sequence."
       ],
@@ -1109,7 +1111,7 @@
       "categoryId": "combat",
       "title": "Target selection",
       "description": "The combat decision selects an eligible visible hostile actor using configured target filters and stable priority rules; dead, friendly, removed, or disallowed actors are never selected.",
-      "milestoneId": "alpha",
+      "milestoneId": "prototype",
       "required": true,
       "acceptanceCriteria": [
         "A deterministic actor set with mixed hostility, distance, and priority must produce the expected target; removal or death of the winner must select the next eligible actor or return no target. Preserve actor fixture and decision trace."
@@ -1126,7 +1128,7 @@
       "categoryId": "combat",
       "title": "Physical attacks",
       "description": "A physical attack command is issued only for a live eligible target within the server-reported attack state and after any required approach; completion is confirmed by combat events, not by command send.",
-      "milestoneId": "alpha",
+      "milestoneId": "prototype",
       "required": true,
       "acceptanceCriteria": [
         "A combat event fixture must assert command gating, accepted attack response, and target/HP reconciliation; range failure, target removal, or server rejection must not report a hit. Keep sanitized event sequence."
@@ -1143,7 +1145,7 @@
       "categoryId": "combat",
       "title": "Approach",
       "description": "When a target lies beyond usable attack range, movement selects a reachable position that satisfies range and walkability without crossing obstacles.",
-      "milestoneId": "alpha",
+      "milestoneId": "prototype",
       "required": true,
       "acceptanceCriteria": [
         "Deterministic field/actor fixtures must assert the approach endpoint is walkable and within attack range; blocked target or no legal path must yield a no-approach result and no movement command. Preserve positions and route."
@@ -1160,7 +1162,7 @@
       "categoryId": "combat",
       "title": "Attack range",
       "description": "The attack decision compares confirmed character-to-target distance with the active weapon or skill range and does not attack outside that range.",
-      "milestoneId": "alpha",
+      "milestoneId": "prototype",
       "required": true,
       "acceptanceCriteria": [
         "Boundary tests at range-minus-one, exact range, and range-plus-one must match the declared metric; unknown range must defer action rather than assume melee reach. Keep table-driven distance assertions."
@@ -1323,7 +1325,7 @@
       "title": "Cooperative combat",
       "description": "Group combat uses only current party/actor observations to avoid duplicate or conflicting target assignments and honors each character's independent authorization.",
       "milestoneId": "rc",
-      "required": true,
+      "required": false,
       "acceptanceCriteria": [
         "A multi-actor simulation must assert deterministic assignment and release on death/disconnect; stale member state or unavailable target must not cause an attack command. Retain simulation trace."
       ],
@@ -1390,7 +1392,7 @@
       "categoryId": "skills",
       "title": "Offensive skills",
       "description": "An offensive skill is chosen only when its configured condition, target eligibility, resource cost, range, and cooldown all pass.",
-      "milestoneId": "alpha",
+      "milestoneId": "prototype",
       "required": true,
       "acceptanceCriteria": [
         "A deterministic rule fixture must identify the selected skill and exact cost checks; rejected casts and unmet conditions must leave the attack task active without claiming damage. Keep decision table and event result."
@@ -1646,11 +1648,11 @@
       "id": "ai.task-queue",
       "categoryId": "ai",
       "title": "Task queue",
-      "description": "Queued actions retain their declared dependencies and are executed once only after prerequisites complete; cancellation removes pending work and releases owned resources.",
+      "description": "Task execution retains objective and progress across interruption and cancellation. The concrete queue or scheduling mechanism remains subject to D02 and D60.",
       "milestoneId": "prototype",
       "required": true,
       "acceptanceCriteria": [
-        "A deterministic queue fixture must assert dependency ordering, exactly-once completion, and cancellation of queued/running tasks; failed prerequisite must prevent dependent execution. Preserve queue trace."
+        "Use deterministic interruption and cancellation fixtures to verify valid resumption, stale work rejection and at-most-once cleanup."
       ],
       "upstreamReferences": [
         "https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/AI.pm",
@@ -2530,8 +2532,8 @@
       "categoryId": "npcs",
       "title": "Quest tracking",
       "description": "Quest records update from server-reported quest IDs, objective progress, and completion events; command intent alone does not alter progress.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "Golden quest packets must update the correct quest/objective and ignore unknown IDs without inventing completion; preserve packet fixture and state snapshots."
       ],
@@ -2561,11 +2563,11 @@
       "id": "npcs.dialogue-failure-recovery",
       "categoryId": "npcs",
       "title": "Dialogue failure recovery",
-      "description": "On recoverable dialogue timeout or menu mismatch, the task may retry the declared safe step a bounded number of times and then stop without replaying completed choices.",
-      "milestoneId": "rc",
+      "description": "An NPC dialogue tracks its current context and reports interruption, rejection or unknown outcomes without blindly replaying a command.",
+      "milestoneId": "beta",
       "required": true,
       "acceptanceCriteria": [
-        "Fake-clock transcript tests must prove retries and termination counts; NPC disappearance, disconnect, and non-retryable rejection stop immediately. Preserve step log."
+        "Synthetic dialogue fixtures cover loss of context and rejected replies; no stale response advances a new dialogue."
       ],
       "upstreamReferences": [
         "https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Actor/NPC.pm",
@@ -2806,11 +2808,11 @@
       "id": "storage.storage-failure-recovery",
       "categoryId": "storage",
       "title": "Storage failure recovery",
-      "description": "Storage interruption returns the task to a reconciled state using the last server-confirmed counts and resumes only from a safe idempotent step.",
-      "milestoneId": "rc",
+      "description": "Storage operations reconcile observed inventory changes after partial or uncertain results before any retry.",
+      "milestoneId": "beta",
       "required": true,
       "acceptanceCriteria": [
-        "Inject disconnect during open, transfer, and close; assert no transfer is replayed without checking counts and unresolved quantity is surfaced. Keep failure trace and reconciliation results."
+        "Simulate partial transfer and disconnect; verify observed quantities and suppress unsafe duplicate transfers."
       ],
       "upstreamReferences": [
         "https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/InventoryList/Storage.pm",
@@ -2888,8 +2890,8 @@
       "categoryId": "commerce",
       "title": "Character-to-character transactions",
       "description": "A character-to-character trade tracks offer, acceptance, and final server confirmation as distinct stages and records only the completed exchange.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A local protocol test must cover offer modification, cancel, partner mismatch, and accepted completion; inventory changes occur only after final confirmation. Preserve redacted event trace."
       ],
@@ -3088,8 +3090,8 @@
       "categoryId": "social",
       "title": "Party",
       "description": "Party membership and member identity are updated from server events, and only confirmed members are used for party automation.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A join/leave/disband event fixture must produce exact membership and reject duplicate/stale events; keep before/after party state."
       ],
@@ -3105,8 +3107,8 @@
       "categoryId": "social",
       "title": "Invitations",
       "description": "Party/guild invitations are accepted or declined only when the server presents a valid inviter and the configured/operator policy allows it.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A protocol fixture must exercise valid, unknown, duplicate, and expired invitations; unknown inviter or disabled policy sends no acceptance packet. Keep sanitized event assertions."
       ],
@@ -3122,8 +3124,8 @@
       "categoryId": "social",
       "title": "Experience sharing",
       "description": "Experience-sharing mode is displayed from server-confirmed party state and is not inferred from a configuration request.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "Party response fixtures must decode each supported sharing mode and reject unknown mode values without changing current membership state. Keep packet fixture."
       ],
@@ -3139,8 +3141,8 @@
       "categoryId": "social",
       "title": "Item sharing",
       "description": "Item-sharing rules are represented from server-confirmed party settings and never cause a local item transfer assumption.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A party settings fixture must decode supported distribution modes; unknown or unsupported modes display unavailable and do not change inventory. Preserve decoder assertions."
       ],
@@ -3156,8 +3158,8 @@
       "categoryId": "social",
       "title": "Follow",
       "description": "Follow movement tracks the selected party actor's confirmed position and replans when that actor moves or disappears; it never treats intended leader coordinates as reached.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A deterministic leader movement stream must produce safe following steps and stop on actor loss, map mismatch, or no route. Keep leader/route timeline."
       ],
@@ -3173,8 +3175,8 @@
       "categoryId": "social",
       "title": "Group support",
       "description": "Group support selects only eligible current members and coordinates healing/buffs from confirmed status, respecting skill conditions and cooldowns.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A multi-member status fixture must choose the expected target and suppress duplicate support; stale membership, missing status, or denied cast must not mark the member supported. Preserve decision and response trace."
       ],
@@ -3551,11 +3553,11 @@
       "id": "configuration.configuration-reading",
       "categoryId": "configuration",
       "title": "Configuration reading",
-      "description": "The configuration reader loads documented key/value settings with their defaults and typed values, reporting the filename and key for malformed or unknown values without silently coercing them.",
+      "description": "Load native YAML by responsibility and validate syntax, structure and semantics before using a prepared configuration. Legacy conversion remains post-MVP.",
       "milestoneId": "prototype",
       "required": true,
       "acceptanceCriteria": [
-        "Fixture tests must parse representative valid settings and reject malformed types/duplicate invalid values; compare the resulting typed settings with expected values. Keep source fixture and diagnostics."
+        "A clean installation loads useful native templates; invalid files identify the file, field and reason without applying partial configuration."
       ],
       "upstreamReferences": [
         "https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Settings.pm",
@@ -3697,8 +3699,8 @@
       "categoryId": "configuration",
       "title": "Dynamic configuration changes",
       "description": "Runtime changes become visible at a defined task boundary and cannot leave one decision using a mixture of old and new dependent values.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A controlled task test must change a setting during a queued action and assert the documented snapshot boundary; invalid update leaves the old snapshot active. Preserve state diff."
       ],
@@ -3714,8 +3716,8 @@
       "categoryId": "configuration",
       "title": "Configuration reload",
       "description": "Reload parses a complete new configuration before replacing active settings; a failed reload retains the last known-good configuration.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "Fixture tests must assert successful atomic replacement and malformed-file rollback, including no partially applied values. Keep before/after snapshots and parser errors."
       ],
@@ -3764,7 +3766,7 @@
       "title": "Extension configuration",
       "description": "Extension settings are namespaced to the owning extension and validated against its declared options before plugin initialization.",
       "milestoneId": "rc",
-      "required": true,
+      "required": false,
       "acceptanceCriteria": [
         "Two plugin config fixtures must remain isolated; unknown plugin or invalid option prevents that extension from starting without corrupting core configuration. Preserve init result and diagnostics."
       ],
@@ -3807,11 +3809,11 @@
       "id": "scripting.macro",
       "categoryId": "scripting",
       "title": "Macro",
-      "description": "Macro files parse supported triggers, delays, labels, and commands into a bounded execution plan; malformed blocks do not run partial commands.",
-      "milestoneId": "beta",
-      "required": true,
+      "description": "An optional native post-MVP module provides programmable automation comparable to Macro capabilities. Legacy syntax and external plugin compatibility are not promised. The design remains subject to D15.",
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
-        "Parser and fake-clock fixtures must execute a declared macro in exact order and cancel it on malformed syntax, timeout, or stop; preserve macro file and action trace."
+        "After the native contract is approved, deterministic fixtures must demonstrate ordered execution, bounded delays and cancellation without partial execution on invalid input."
       ],
       "upstreamReferences": [
         "https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/macro/macro.pl"
@@ -3822,8 +3824,8 @@
       "categoryId": "scripting",
       "title": "Composite commands",
       "description": "A composite command expands into registered commands with their arguments and stops at the first failed prerequisite or explicit cancellation.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "A command-sequence fixture must assert exact command order and propagation; unknown command and invalid arguments produce diagnostics without running later steps. Keep parsed plan and trace."
       ],
@@ -3839,8 +3841,8 @@
       "categoryId": "scripting",
       "title": "Declarative automations",
       "description": "Declarative routines validate their trigger, conditions, and action references before execution and run only from a current event snapshot.",
-      "milestoneId": "beta",
-      "required": true,
+      "milestoneId": "rc",
+      "required": false,
       "acceptanceCriteria": [
         "Schema/evaluator fixtures must accept a valid routine and reject unknown actions/fields; simulation must show false conditions emit no action and failure terminates dependents. Preserve routine fixture and result."
       ],
@@ -3855,11 +3857,11 @@
       "id": "scripting.eventmacro",
       "categoryId": "scripting",
       "title": "EventMacro",
-      "description": "EventMacro triggers only on matching supported events and evaluates its declared conditions before scheduling commands.",
+      "description": "The optional native post-MVP macro module may evaluate event-driven automation. Its contract is separate from external plugins and does not require legacy syntax.",
       "milestoneId": "rc",
-      "required": true,
+      "required": false,
       "acceptanceCriteria": [
-        "A synthetic event stream must trigger exactly matching blocks once and ignore unrelated/duplicate events; malformed block and cancelled task produce no delayed command. Keep event trace."
+        "After contract approval, synthetic events must trigger only matching routines and suppress cancelled or duplicate work."
       ],
       "upstreamReferences": [
         "https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/plugins/eventMacro/eventMacro.pl"
@@ -3871,7 +3873,7 @@
       "title": "Conditions",
       "description": "Script conditions parse into a bounded expression tree and evaluate deterministically against typed values; unknown functions or incompatible operands fail explicitly.",
       "milestoneId": "rc",
-      "required": true,
+      "required": false,
       "acceptanceCriteria": [
         "Table-driven parser/evaluator tests must assert true/false/error for supported comparisons and reject unsupported operators without executing actions. Preserve expression fixtures."
       ],
@@ -3888,7 +3890,7 @@
       "title": "Variables",
       "description": "Script variables have declared scope and lifetime, retain typed values across the specified blocks, and do not leak between independent sessions.",
       "milestoneId": "rc",
-      "required": true,
+      "required": false,
       "acceptanceCriteria": [
         "A multi-script test must assert local/global lifetime and session isolation; undefined or incompatible assignment returns a diagnostic rather than a fabricated value. Keep state snapshots."
       ],
@@ -3905,7 +3907,7 @@
       "title": "Functions",
       "description": "Callable script functions validate argument count/types and return a defined result or error to the caller.",
       "milestoneId": "rc",
-      "required": true,
+      "required": false,
       "acceptanceCriteria": [
         "Function fixtures must assert successful return, wrong-argument errors, and nested failure propagation; recursion/step limits stop runaway execution. Preserve test program and trace."
       ],
@@ -3922,7 +3924,7 @@
       "title": "Hooks",
       "description": "Extension hooks run only for registered event names and in documented order, and one failing hook cannot corrupt core event dispatch.",
       "milestoneId": "rc",
-      "required": true,
+      "required": false,
       "acceptanceCriteria": [
         "Plugin fixtures must assert registration/order and isolated failure handling; unregistering a plugin prevents later callbacks. Keep hook trace."
       ],
@@ -3936,7 +3938,7 @@
       "title": "Extension API",
       "description": "The extension API exposes documented typed events and commands with lifecycle-scoped registration and explicit errors for unsupported operations.",
       "milestoneId": "rc",
-      "required": true,
+      "required": false,
       "acceptanceCriteria": [
         "A minimal test extension must register, receive one event, unregister, and fail predictably on an unsupported call; preserve API fixture and lifecycle output."
       ],
@@ -4506,11 +4508,11 @@
       "id": "reliability.multiple-sessions",
       "categoryId": "reliability",
       "title": "Multiple sessions",
-      "description": "Independent sessions maintain separate sockets, characters, state, timers, and task queues without cross-session event leakage.",
-      "milestoneId": "rc",
+      "description": "Two logical sessions keep mutable state and credentials isolated. Failure boundaries and resource limits are explicit without prescribing a process topology.",
+      "milestoneId": "beta",
       "required": true,
       "acceptanceCriteria": [
-        "A two-session simulation must interleave identical actor IDs and prove each snapshot remains isolated; closing one session leaves the other active. Keep two-session trace."
+        "Run two isolated sessions with load or failure in one; verify no cross-session corruption and record latency and failure boundaries."
       ],
       "upstreamReferences": [
         "https://github.com/OpenKore/openkore/blob/a440c7fc842767f7e413b258f63acbd34425b000/src/Network/DirectConnection.pm",
@@ -4595,7 +4597,8 @@
       "Enter a map.",
       "Identify actors.",
       "Move.",
-      "Confirm arrival."
+      "Confirm arrival.",
+      "Select and approach targets, perform normal combat and an offensive skill, observe effects and repeat autonomously."
     ],
     "alpha": [
       "Connect.",
@@ -4605,7 +4608,8 @@
       "Use skills.",
       "Collect items.",
       "Recover HP/SP.",
-      "Repeat the cycle autonomously."
+      "Repeat the cycle autonomously.",
+      "Demonstrate equipment and configuration in a local cycle, including interruption and revalidated resumption."
     ],
     "beta": [
       "Leave town.",
@@ -4616,7 +4620,9 @@
       "Store items.",
       "Sell items.",
       "Buy supplies.",
-      "Restart the cycle."
+      "Restart the cycle.",
+      "Candidate MVP acceptance subject to D22 includes NPC dialogue, inter-map logistics and return.",
+      "Verify safe stop after death, two isolated sessions and qualification on three operating systems."
     ],
     "rc": [
       "Validate the advanced systems defined in the feature catalogue.",

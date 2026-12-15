@@ -34,27 +34,24 @@ The following are task definitions, not claims of existing code. Each item must 
 | F05 | Architecture contract | F01, F02, F03, F04 | Reviewed ADR defining state ownership, event ordering, task lifecycle, data boundaries, public APIs, error handling, dependency strategy and milestones. Include interfaces needed for parallel work. |
 | F06 | Minimal Rust workspace and CI | F05 | Buildable workspace and headless binary with version/help; formatting, Clippy and tests in CI on Linux, Windows and macOS; no placeholder gameplay claims. |
 
-## Phase 1: first vertical slice (refine after F05)
+### Delivery milestones
 
-- Implement validated field loading and coordinate/grid semantics from the compatibility inventory.
-- Implement deterministic pathfinding and compare results with the upstream native engine, including corner constraints, unreachable cells, movement cost and limits.
-- Implement typed session events, actor/world state and command intents; distinguish confirmed position from pending destination.
-- Implement a deterministic task scheduler, cancellation, timeout handling and movement state machine using synthetic events.
-- Integrate the components in a headless scenario that loads a field, computes a route, consumes simulated movement acknowledgements and reports arrival only when confirmed.
+The [architecture specification](architecture.md) is the scope authority. The [functional catalog](feature-roadmap.json) tracks feature IDs and release criteria. Historical M0–M10 labels are retained for traceability and do not impose a numerical execution order.
 
-Acceptance: reproducible tests and baseline results, with malformed inputs and failure cases; no reliance on a real server for the test suite.
+| Stage | Evidence |
+| --- | --- |
+| Foundation | F01 inventory, F02 license and provenance, F03 catalog, F04 verification strategy, F05 reviewed contracts and F06 workspace and CI |
+| Prototype | M1–M3 connection, world interpretation, local navigation, combat and offensive skill with autonomous repetition |
+| Alpha | M4–M6 local hunting, inventory, recovery, equipment, interruption and resumption |
+| MVP | Inter-map navigation, NPC dialogue, storage, buying, selling, resupply and return to hunting; integrated safety and portability qualification |
+| Later | M9 programmable automation and advanced configuration, M10 external extensions and desktop work |
 
-## Later phases (not ready for assignment)
+M7 covers cross-cutting performance and failure validation. The historical M8 covers inter-map and NPC work. D22 still requires approval of the proposed Beta/MVP mapping. D34 gates public distribution. Each feature requires documented useful configuration and evidence appropriate to its scope.
 
-Packet framing, versioned protocol adapters, authorized login/character/map-session integration; config and table compatibility; combat, skills, inventory, NPC interaction and inter-map routing; then broader parity, extensions and user interface. Defer detailed task decomposition until the foundational contracts and initial slice have been reviewed.
+## Release constraints
 
-## Upstream starting points
+D21 governs licensing and D37 governs data provenance. A production slice requires its own approved contract units and integrated prerequisites. An independent investigation can produce evidence before its decision is approved. F05 consolidates reviewed contracts following investigations and must not depend on its own approval. Verify existing task integration and evidence before creating follow-up tasks.
 
-- src/AI.pm and src/AI/CoreLogic.pm: AI sequence and main iteration.
-- src/Task/Route.pm, src/Task/MapRoute.pm, src/Task/CalcMapRoute.pm: movement execution and planning.
-- src/Utils/PathFinding.pm and src/auto/XSTools/: existing native pathfinding integration (verify exact implementation paths).
-- src/Field.pm: field model.
-- src/Network/Receive.pm and src/Network/PacketParser.pm: protocol decoding and dispatch.
-- src/FileParsers.pm, control/, tables/, fields/: data compatibility.
+The MVP requires a safe stop after death. Automatic respawn and return remain subject to D43. Validate two isolated sessions and the three operating systems without assuming process topology or a fixed scale target. D11 and D28 remain subject to qualification.
 
-These are starting references, not a completed architecture audit.
+The task registry and operational evidence reside in the coordinator. A planned milestone or approved design does not establish implementation or integration.
