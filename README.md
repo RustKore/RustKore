@@ -1,27 +1,163 @@
-# RustKore
+<p align="center">
+  <a href="https://rustkore.dev">
+    <img src=".github/readme/rustkore.svg" width="72" alt="">
+  </a>
+</p>
 
-An independent Rust client for automation in authorized Ragnarok Online environments. The goal is progressive functional capability comparable to or better than [OpenKore](https://github.com/OpenKore/openkore), with an independent architecture.
+<h1 align="center">RustKore</h1>
 
-**Status: architecture and compatibility planning. No working client yet.**
+<p align="center"><strong>An independent Ragnarok Online automation client, being developed in Rust.</strong></p>
 
-## Goals
+<p align="center">
+  <a href="https://rustkore.dev/roadmap.html"><img src=".github/readme/status.svg" height="28" alt="In development · Foundation"></a>
+</p>
 
-- Deliver a headless CLI for preparing, automating and supervising sessions.
-- Demonstrate autonomous combat in Prototype, a local hunting cycle in Alpha, and a complete logistics and resupply cycle in the MVP.
-- Use native YAML configuration. Legacy conversion, programmable macros, external plugins and the [Desktop](docs/desktop.md) are post-MVP.
-- Support macOS, Linux and Windows. The qualification matrix remains subject to D28.
-- Measure correctness, performance and resource usage under reproducible workloads.
+<p align="center">
+  <a href="https://rustkore.dev">Website</a> ·
+  <a href="#automation">Automation</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#get-involved">Community</a>
+</p>
 
-## Development
+---
 
-The [coordination workspace](https://rustkore.dev) is external to the client runtime. This repository contains the software and its versioned scope. No working client is claimed.
+RustKore is designed to let players configure, automate, and supervise in-game routines in authorized Ragnarok Online environments.
 
-Read the [documentation index](docs/README.md), [architecture and scope](docs/architecture.md), [roadmap](docs/roadmap.md), [functional catalog](docs/feature-roadmap.json) and [AGENTS.md](AGENTS.md). Product and contract approvals are tracked in the workspace. A decision direction does not automatically approve its implementation details.
+Taking [OpenKore](https://github.com/OpenKore/openkore) as a functional reference, it pursues comparable or greater capabilities through its own architecture, with an emphasis on reliability, configurability, and resource efficiency.
 
-Use a task-specific branch and independent review. Do not commit credentials, personal data or proprietary game assets. Public distribution requires D34 approval.
+**No functional client is available yet.**
 
-## Upstream
+---
 
-Research reference observed on 2026-12-15: OpenKore master at [d5594be8a106666ab7b507390011df57cb357638](https://github.com/OpenKore/openkore/tree/d5594be8a106666ab7b507390011df57cb357638). This observation is not a permanent pin. OpenKore is GPL version 2 with additional third-party notices in its LICENSE. Before importing or adapting code, establish the applicable license and attribution for each component. No upstream implementation has been imported yet.
+### Automation
 
-RustKore is not an official OpenKore release.
+The MVP is centered on a configurable, autonomous hunting and resupply cycle.
+
+<p align="center">
+  <img src=".github/readme/automation-cycle.svg" width="760" alt="Hunt and collect loot, recover, resupply, return to hunting, and repeat.">
+</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <br>
+      <img src=".github/readme/combat.svg" width="26" alt=""><br>
+      <strong>Combat</strong><br>
+      Target selection, attacks, and skill usage.
+      <br><br>
+    </td>
+    <td width="50%" valign="top">
+      <br>
+      <img src=".github/readme/navigation.svg" width="26" alt=""><br>
+      <strong>Navigation</strong><br>
+      Pathfinding, local movement, and inter-map travel.
+      <br><br>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <br>
+      <img src=".github/readme/logistics.svg" width="26" alt=""><br>
+      <strong>Character &amp; logistics</strong><br>
+      Loot, inventory, equipment, recovery, NPC interactions, storage, and commerce.
+      <br><br>
+    </td>
+    <td valign="top">
+      <br>
+      <img src=".github/readme/control.svg" width="26" alt=""><br>
+      <strong>Automation &amp; control</strong><br>
+      User-defined policies, session monitoring, manual intervention, pause, resume, and stop.
+      <br><br>
+    </td>
+  </tr>
+</table>
+
+---
+
+### Architecture
+
+RustKore follows an independent architecture, separating network and protocol handling, session state, decision-making, and gameplay operations from presentation.
+
+Correctness and resource efficiency are evaluated through reproducible testing.
+
+<table>
+  <tr>
+    <td align="center" width="33%" valign="top">
+      <br>
+      <img src=".github/readme/terminal.svg" width="32" alt=""><br>
+      <strong>Headless core</strong><br>
+      Command-line interface (CLI)
+      <br><br>
+    </td>
+    <td align="center" width="33%" valign="top">
+      <br>
+      <img src=".github/readme/yaml.svg" width="32" alt=""><br>
+      <strong>Native configuration</strong><br>
+      YAML
+      <br><br>
+    </td>
+    <td align="center" width="33%" valign="top">
+      <br>
+      <img src=".github/readme/platforms.svg" width="32" alt=""><br>
+      <strong>Cross-platform targets</strong><br>
+      Windows · Linux · macOS
+      <br><br>
+    </td>
+  </tr>
+</table>
+
+[Explore the architecture](https://rustkore.dev/architecture.html) · [Technical specifications](docs/architecture.md)
+
+---
+
+### Roadmap
+
+| Milestone | Objective | Status |
+| --- | --- | --- |
+| **Foundation** | Architecture and engineering foundations | ![In progress](.github/readme/in-progress.svg) |
+| **Prototype** | Connection, navigation, and autonomous combat | ![Planned](.github/readme/planned.svg) |
+| **Alpha** | Configurable local hunting routine | ![Planned](.github/readme/planned.svg) |
+| **MVP** | Complete hunting and resupply cycle | ![Planned](.github/readme/planned.svg) |
+
+Beyond the MVP, the project plans broader gameplay coverage, programmable automation, external extensions, and a [desktop interface](docs/desktop.md).
+
+[Live roadmap](https://rustkore.dev/roadmap.html) · [Functional catalog](docs/feature-roadmap.md)
+
+---
+
+### Get involved
+
+Follow the project's direction, decisions, and available work through its development platform.
+
+Use [GitHub Issues](https://github.com/RustKore/RustKore/issues) for repository feedback.
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <br>
+      <img src=".github/readme/roadmap.svg" width="26" alt=""><br>
+      <strong><a href="https://rustkore.dev">Project platform</a></strong><br>
+      Progress and milestones
+      <br><br>
+    </td>
+    <td width="33%" valign="top">
+      <br>
+      <img src=".github/readme/book.svg" width="26" alt=""><br>
+      <strong><a href="docs/README.md">Documentation</a></strong><br>
+      Technical references
+      <br><br>
+    </td>
+    <td width="33%" valign="top">
+      <br>
+      <img src=".github/readme/community.svg" width="26" alt=""><br>
+      <strong><a href="https://rustkore.dev/#get-started">Contribute</a></strong><br>
+      Join the development
+      <br><br>
+    </td>
+  </tr>
+</table>
+
+---
+
+The project's license has not yet been finalized. RustKore is independent of OpenKore and is not an official OpenKore release.
