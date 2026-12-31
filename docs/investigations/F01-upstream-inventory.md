@@ -100,7 +100,9 @@ per main-loop cycle:
 ### 4.1 Tables loaded
 
 - `src/functions.pl:242–244` registers `recvpackets.txt` with the loader `parseRecvpackets` into `%rpackets`. The file name comes from `Settings::getRecvPacketsFilename()` (`src/Settings.pm:880`, default `recvpackets.txt`). CONFIRMED.
-- `parseRecvpackets` (`src/FileParsers.pm:1319`) reads whitespace-separated lines: packet ID (decimal or `0x` hex), `length`, `minLength`, `repeat`, and an optional `function` name. It fills `$r_hash->{$id}{length}`, `minLength`, `repeat` and `function`. Lines starting with `#` are skipped. CONFIRMED.
+- `parseRecvpackets` (`src/FileParsers.pm:1319`) reads whitespace-separated lines: packet ID, `length`, `minLength`, `repeat`, and an optional `function` name. It fills `$r_hash->{$id}{length}`, `minLength`, `repeat` and `function`. Lines starting with `#` are skipped. CONFIRMED.
+- **Key format (CONFIRMED).** Shipped tables use unprefixed four-character hexadecimal IDs, for example `tables/idRO/recvpackets.txt` lines `0437 7`, `035F 5` (1576 lines in that file). `parseRecvpackets` only converts IDs matching `^0x[0-9a-f]+$` to decimal (`s/^(0x[0-9a-f]+)$/hex $1/e`); unprefixed IDs stay as strings. So the table keys are strings, not integers, and a `0x`-prefixed token would become a decimal integer key. Treating a key as decimal would select the wrong packet.
+- `MessageTokenizer::getMessageID` (`src/Network/MessageTokenizer.pm:88–90`) returns `uc join '', unpack '@1H2 @0H2', $_[0]`, that is, the uppercase hex of bytes 1 and 0 of the message, which is the little-endian 16-bit ID written big-endian. For a message starting with bytes `73 00` it returns `0073`. The lookup key is therefore a four-character uppercase hex string matching the table's convention. CONFIRMED.
 - `finalInitialization` (`src/functions.pl:703–704`) creates `$incomingMessages` and `$outgoingClientMessages` as `Network::MessageTokenizer` objects over `\%rpackets`. CONFIRMED.
 
 ### 4.2 Framing (message boundaries)
@@ -112,7 +114,7 @@ per main-loop cycle:
   3. **Variable length** (`$size == 0` or `$size == -1`, the old-Kore and packet-extractor-v3 conventions): needs 4 buffered bytes to read the 16-bit size at offset 2 (`unpack("v", substr($$buffer, 2, 2))`). If the buffer holds that many bytes, the message is cut and typed `KNOWN_MESSAGE`. Otherwise it returns `undef` without consuming (line 197 area).
   4. **Unsupported length** (`else`, line 176): taken when `$size` is undefined (switch not in `%rpackets`) or when `$size` is `1` or another value not covered above. It consumes the entire remaining buffer (`$result = $$buffer; $self->{buffer} = ''`) and types it `UNKNOWN_MESSAGE` (lines 177–179). CONFIRMED.
 - Consequence: a known packet split across TCP reads is held until complete (branches 2 and 3). `UNKNOWN_MESSAGE` only applies to branch 4, which discards the whole buffer. The framing layer therefore does not skip an unknown packet with a trusted length; it drops the buffer. PARTIALLY VERIFIED for the consequences in the upstream callers.
-- Framing does not depend on handlers: the boundary is decided from `%rpackets` alone.
+- Framing does not depend on handlers: the boundary is decided from `%rpackets` alone, and the lookup key comes from `getMessageID` as described in section 4.1.
 
 ### 4.3 Protocol class selection by serverType
 
