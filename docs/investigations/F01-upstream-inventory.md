@@ -5,15 +5,16 @@ Task: F01 — Upstream architecture inventory (`bbb517c4-2756-4539-9bd9-947e9f89
 ## Reference and method
 
 - Upstream: https://github.com/OpenKore/openkore, branch `master` (moving reference, not a pin).
-- Commit inspected: `e8aa14c1eecf4341434845d77ebb92a3f8777e3e` (committed 2026-12-28T16:24:08Z).
-- Observation date: 2026-12-28 (UTC).
-- Method: read-only GitHub codeload archive of `master`, inspected with `grep -n` and `sed -n` over the paths below. No upstream code imported.
-- Labels: **CONFIRMED** = read at this SHA. Line numbers apply only to this SHA.
+- Snapshot inspected: `e8aa14c1eecf4341434845d77ebb92a3f8777e3e` (committed 2026-12-28T16:24:08Z). All code references below are at this snapshot. The upstream `master` head observed later is not used.
+- Observation date: 2026-12-28 (UTC) for the archive; the revision was done 2026-12-31.
+- Method: read-only GitHub codeload archive of the snapshot, inspected with `grep -n` and `sed -n`. No upstream code is imported. Static analysis only; OpenKore was not run and no server was contacted.
+- Labels: **CONFIRMED** = read at this snapshot. **NOT VERIFIED** = named but not traced in this pass.
+- Line numbers apply only to this snapshot.
 
 ### Reproducible counts (run from the archive root)
 
 ```bash
-# callHook call sites, excluding comment lines
+# callHook textual occurrences, excluding comment lines (textual, not executed calls)
 grep -rn "callHook" src --include='*.pm' --include='*.pl' | grep -v ':[0-9]*:\s*#' | grep -v 'sub callHook' | wc -l          # 482
 # unique literal hook names
 grep -rhoE "callHook\(\s*['\"][^'\"]+['\"]" src --include='*.pm' --include='*.pl' | sed -E "s/.*['\"]([^'\"]+)['\"]/\1/" | sort -u | wc -l   # 341
@@ -22,12 +23,13 @@ ls src/Network/Send/*.pm | wc -l      # 42
 grep -cE '^our [$@%]' src/Globals.pm  # 257 exported package variables
 ```
 
-Dynamic hook names built at runtime (for example `load_` and `pos_load_` prefixes) are not counted by these commands.
+Counts of textual occurrences are not counts of executed calls. Hooks with names built at run time (for example `load_`, `pos_load_`, `AI_pre/manual`) are not counted by these commands, and the number of times a hook actually fires depends on runtime state. Executed-call counts were not measured.
 
 ## 1. Process entry and main loop
 
 - `openkore.pl` → `main::__start` (line 25); `parseArguments`, `selfCheck`, `shutdown` (lines 108–228). CONFIRMED.
-- `src/functions.pl` `mainLoop` (line 55) is a state machine: STATE_LOAD_PLUGINS, STATE_LOAD_DATA_FILES, …, STATE_INITIALIZED. CONFIRMED.
+- `src/Interface.pm` `mainLoop` (line 72) is the outer loop: `while (!$quit)` → `usleep($config{sleepTime} || 10000)` → `$self->iterate()` → `main::mainLoop()` (lines 72–83). The default `sleepTime` is `10000` µs (`control/config.txt:417`). CONFIRMED.
+- `src/functions.pl` `mainLoop` (line 55) is a state machine (STATE_LOAD_PLUGINS, STATE_LOAD_DATA_FILES, …, STATE_INITIALIZED). CONFIRMED.
 - In STATE_INITIALIZED, `functions.pl:79` calls `Plugins::callHook('mainLoop_pre')` before `mainLoop_initialized()`, and `functions.pl:83` calls `mainLoop_post` after it. CONFIRMED.
 - `mainLoop_initialized` (line 985) runs in this order: CONFIRMED
   1. `$net->checkConnection()` (line 990).
@@ -35,59 +37,152 @@ Dynamic hook names built at runtime (for example `load_` and `pos_load_` prefixe
   3. Client-side receive and `$messageSender->process` → `sendToServer` (lines 1014–1024).
   4. Poseidon reply handling (lines 1027–1048).
   5. AI block (line 1061): runs only when `$net->getState() == Network::IN_GAME && timeOut($timeout{ai}) && $net->serverAlive()`. It calls `AI::CoreLogic::iterate()` (line 1064) and then `AI::SlaveManager::iterate()` (line 1067).
-  6. `$taskManager->iterate()` (line 1077), after the AI block.
+  6. `$taskManager->iterate()` (line 1077), after the AI block. This is the only call site of `TaskManager::iterate` found. CONFIRMED.
   7. `$bus->iterate()` (line 1085) in part 3.
-- `Interface::mainLoop` (`src/Interface.pm:72`) calls `$self->iterate()` (line 79) for the UI layer; `Interface::iterate` (line 91) is empty in the base class. CONFIRMED.
+- `Interface::iterate` (`src/Interface.pm:91`) is empty in the base class. CONFIRMED.
+- `$timeout{ai}` default is `ai 1` in `control/timeouts.txt:30`. CONFIRMED.
 
 ## 2. Global shared state
 
-- `src/Globals.pm` exports 257 package variables (`our`), including 112 scalars. Core shared state includes `$char` (55), `$field` (460), `$net` (555), `$messageSender` (556), `$charServer` (557), `$conState` (558), `$quit` (576), `$taskManager` (616), `%config`, `%timeout`, `%timeout_ex`. CONFIRMED.
+- `src/Globals.pm` exports 257 package variables (`our`), including 112 scalars. Core shared state includes `$char` (55), `$field` (460), `$net` (555), `$messageSender` (556), `$charServer` (557), `$conState` (558), `$quit` (576), `$taskManager` (616), `%config`, `%timeout`, `%timeout_ex`, `%rpackets` (157). CONFIRMED.
 - `$taskManager` is created in `functions.pl:715`. CONFIRMED.
-- Globals are read and written directly across `AI.pm`, `AI/CoreLogic.pm`, `Network/*`, `Actor.pm`, `Task/*`, `Commands.pm` and `Misc.pm`. This is the main architectural coupling in the codebase: most modules depend on package-level mutable state, not on passed-in context. CONFIRMED (by use-site presence).
-- Consequence for RustKore: OpenKore's compatible behaviour depends on implicit global ordering. This is a risk to model, not a design to copy. Proposal only; design belongs to F05.
+- Globals are read and written directly across `AI.pm`, `AI/CoreLogic.pm`, `Network/*`, `Actor.pm`, `Task/*`, `Commands.pm` and `Misc.pm`. This is the main coupling in the codebase: many modules depend on package-level mutable state rather than passed context. CONFIRMED (by use-site presence).
+- Consequence for RustKore: OpenKore's behaviour depends on implicit global ordering. This is a risk to model, not a design to copy. Design belongs to F05.
 
-## 3. AI decision layer (AI queue, not the task system)
+## 3. Task execution: two mechanisms
 
-- `src/AI.pm` is package `AI`. It has a flat action queue (`action`, `args`, `dequeue`, `queue`, `clear`, `suspend`, `mapChanged`, `findAction`, `inQueue`, `isIdle`, `is`) at lines 98–210. CONFIRMED.
-- AI modes `AI::OFF` (0), `AI::MANUAL` (1), `AI::AUTO` (2) are defined at `AI.pm:79–91`. `AI::state()` (line 98) changes them and fires `AI_state_change`. CONFIRMED.
-- `AI.pm` helpers (e.g. `ai_route` at line 503, which delegates to `$char->route`) and `AI/Attack.pm`, `AI/Slave*.pm` consume the queue. CONFIRMED.
-- `src/AI/CoreLogic.pm` `iterate` (line 50) runs prepare steps (`processWipeOldActors`, `processActorAvoid`, `processGetPlayerInfo`, `processMisc`, `processReAddMissingPortals`, `processPortalRecording`), then fires `AI_start`, returns if `AI::state() == AI::OFF()`, then runs the `process*` steps (skill use, take, equip, deal, party, dead, storage and cart, and others). CONFIRMED.
-- `AI.pm` action queue and `CoreLogic::iterate` are the per-tick decision path. They are distinct from the task system below.
+OpenKore has two distinct ways that a task object runs. They share the `Task` base class, but only one of them goes through `TaskManager`.
 
-## 4. Task system (lifecycle, mutexes, priorities)
+### 3.1 Direct path: AI sequence owned by the actor
 
-- `src/Task.pm` (413 lines): base class with states `INACTIVE` (0), `RUNNING` (1), `INTERRUPTED` (2), `STOPPED` (3), `DONE` (4) (lines 75–99), and priorities `LOW` 100, `NORMAL` 500, `HIGH` 1000, `USER` 5000 (lines 46–64). CONFIRMED.
-- Task API: `new` (119), `getStatus` (198), `getError` (215), `getMutexes` (229), `getPriority` (238), `setMutexes` (326), `activate` (347), `interrupt` (364), `resume` (381), `stop` (399), `iterate` (409); `setDone` (297), `setStopped` (311), `setError` (279). CONFIRMED.
-- Mutex list is owned by the task object and must not be modified outside it (`Task.pm` comments near line 221). CONFIRMED.
-- `src/TaskManager.pm` (505 lines): `new` (34), `add` (101), `reschedule` (115), `checkValidity` (227), `iterate` (273), `stopAll` (317), `countTasksByName` (334), `deactivateTask` (462), `intersect` (430), `higherPriority` (448). CONFIRMED.
-- `TaskManager::iterate` reschedules when `shouldReschedule` is set, calls `iterate` on each active, non-stopped task, then removes tasks that are `DONE` or `STOPPED` and removes their registered callbacks. CONFIRMED.
-- Task creators (not exhaustive): `Actor.pm:613` (`Task::Timeout`), `Commands.pm` (lines 4406, 5498, 5637, 6744), `Network/Receive.pm:4795`, `AI/CoreLogic.pm:3984` (open shop). CONFIRMED.
-- Concrete tasks in `src/Task/*.pm`: `Route` (`new` 102, `iterate` 219), `MapRoute` (`new` 88, `iterate` 155), `CalcMapRoute`, `Move`, `UseSkill`, `TalkNPC`, `Teleport`, `Chained`, `WithSubtask`, `Wait`, `Timeout`, `Function`, `FollowActor`, `SitStand`, `CheckPoints`, `ErrorReport`, `Testing`. CONFIRMED.
+- The AI sequence is a stack of `(action, args)` pairs. `AI::queue` does `unshift(@ai_seq, $action)` and `unshift @ai_seq_args`; `AI::dequeue` does `shift` on both arrays; `AI::action($i)` and `AI::args($i)` read index `$i`, default 0 (`src/AI.pm:113–135`). CONFIRMED.
+- Ordering semantics: the head (index 0) is the most recently queued entry. Pushing a new entry puts it in front, so it runs before older entries. The sequence behaves like a LIFO stack with index 0 as the current action. CONFIRMED.
+- Actor-owned sequences: `Actor::You` uses `@AI::ai_seq` and `@AI::ai_seq_args`; other actors use `slave_ai_seq` and `slave_ai_seq_args` (`src/Actor.pm:909–955`). CONFIRMED.
+- Navigation entry: `Actor::route` (`src/Actor.pm:838`) creates `Task::MapRoute` when a map is given and `Task::Route` otherwise, copies arguments into the task, and calls `$self->queue('route', $task)` (`Actor.pm` near line 866). CONFIRMED.
+- Per-tick execution: `CoreLogic::iterate` calls `$char->processTask('route', onError => ...)` at `CoreLogic.pm:118`, and other sequences through `processTask` at lines 94 (`NPC`), 104–106 (`sitting`, `standing`, `teleport`) and 129 (`move`). CONFIRMED.
+- `Actor::processTask` (`src/Actor.pm:909`): if the head action equals the name, it activates an inactive task, calls `$task->iterate()`, and on `Task::DONE` removes that sequence entry by name (not blindly by position) and calls `onSuccess` or `onError`. CONFIRMED.
+- Stuck-route note: the comment in `processTask` says that `Route` can push a new AI sequence entry just before finishing when it is stuck, so the removal must not assume the top entry is still the same. This is a comment in the code; the push call was not located in `Task/Route.pm` in this pass. NOT VERIFIED for the mechanism itself.
+- Subtasks: `Task::WithSubtask::setSubtask` (`src/Task/WithSubtask.pm:176–203`) requires that no subtask is set, activates the subtask and, when `ST_manageMutexes` is set, mirrors the subtask's mutexes onto the parent through `onMutexesChanged`. CONFIRMED.
+- `Task::MapRoute` and `Task::Route` both use `WithSubtask` (`src/Task/MapRoute.pm:27`, `src/Task/Route.pm:28`). MapRoute computes the map-level path (`CalcMapRoute` and portal steps) and hands the local segments to `Route`/`Move` as subtasks. The exact subtask-creation call sites in `MapRoute.pm` were not enumerated. PARTIALLY VERIFIED.
+- `Task::Move` (`src/Task/Move.pm`) uses retry and giveup timers: `ai_move_retry` (default 0.5 s) and `ai_move_giveup` (default 3 s) (lines 88–90), with `iterate` at line 130 and timeout handling at lines 153–156. CONFIRMED.
 
-### Relationship between AI queue and tasks (CONFIRMED by call sites)
-- The AI queue decides per tick via `CoreLogic::iterate`. Tasks run separately in `TaskManager::iterate` at `functions.pl:1077`, after the AI block. Both can act in the same loop iteration.
-- Some AI processes start tasks (`CoreLogic.pm:3984`), and some tasks call back into the AI (`Task/Route.pm` and `AI.pm` `ai_route`). The two are coupled through globals and callbacks, not through a single engine.
+### 3.2 Registered path: TaskManager arbitration
 
-## 5. Actors and world model
+- `TaskManager` (`src/TaskManager.pm`, 505 lines) keeps inactive, active and gray task lists and per-mutex state. `add` (line 101) places an inactive task in the inactive list, indexes it by name, sets `shouldReschedule`, and registers `onMutexesChanged` and `onStop` callbacks. CONFIRMED.
+- `reschedule` (line 115) decides which tasks run. It deactivates gray tasks whose mutexes conflict with active mutexes, then activates tasks in priority order, so that a higher-priority task blocks conflicting lower-priority ones. The source comments say this is a heuristic, not an optimal assignment. CONFIRMED.
+- Priorities: `LOW` 100, `NORMAL` 500, `HIGH` 1000, `USER` 5000 (`src/Task.pm:46–64`). Task states: `INACTIVE` 0, `RUNNING` 1, `INTERRUPTED` 2, `STOPPED` 3, `DONE` 4 (`Task.pm:75–99`). CONFIRMED.
+- `TaskManager::iterate` (line 273) runs once per main-loop cycle at `functions.pl:1077`. It reschedules when flagged, calls `iterate` on every active task that is not `STOPPED`, then removes `DONE` and `STOPPED` tasks and their callbacks. CONFIRMED.
+- Registered task creators found: `Actor.pm:613` (`Task::Timeout`), `Commands.pm` (lines 4406, 5498, 5637, 6744), `Network/Receive.pm:4795`, and `AI/CoreLogic.pm:3984` (open shop). CONFIRMED (presence).
+
+### 3.3 Where each path applies
+
+- Navigation objectives (`Actor::route` → `route` sequence) use path 3.1. They are not registered in `TaskManager` by that call. CONFIRMED.
+- Tasks added with `$taskManager->add` use path 3.2. CONFIRMED.
+- Priority and mutex arbitration applies only in path 3.2. Path 3.1 orders work by the AI sequence, not by the priority table. Mutexes still exist on the task objects, but conflicts between two sequences are not arbitrated by `TaskManager`. CONFIRMED by the code paths above; the absence of a cross-path arbiter is an inference from those paths and is marked as such.
+
+### 3.4 Flow: navigation objective
+
+```
+Commands / AI decision
+  → Actor::route(map, x, y)                                  (Actor.pm:838)
+    → new Task::MapRoute or Task::Route                       (MapRoute.pm:88, Route.pm:102)
+    → queue('route', task)  → unshift on @ai_seq              (AI.pm:128–132)
+per main-loop cycle:
+  mainLoop_initialized → AI::CoreLogic::iterate (if IN_GAME, serverAlive, $timeout{ai})
+    → processTask('route')  (CoreLogic.pm:118)
+      → Task::iterate()  → WithSubtask::setSubtask(segment)
+          → Task::Route / Task::Move → PathFinding (XS) and Field
+      → on DONE: remove the 'route' entry by name; call onSuccess / onError
+```
+
+## 4. Packet framing, selection and dispatch
+
+### 4.1 Tables loaded
+
+- `src/functions.pl:242–244` registers `recvpackets.txt` with the loader `parseRecvpackets` into `%rpackets`. The file name comes from `Settings::getRecvPacketsFilename()` (`src/Settings.pm:880`, default `recvpackets.txt`). CONFIRMED.
+- `parseRecvpackets` (`src/FileParsers.pm:1319`) reads whitespace-separated lines: packet ID (decimal or `0x` hex), `length`, `minLength`, `repeat`, and an optional `function` name. It fills `$r_hash->{$id}{length}`, `minLength`, `repeat` and `function`. Lines starting with `#` are skipped. CONFIRMED.
+- `finalInitialization` (`src/functions.pl:703–704`) creates `$incomingMessages` and `$outgoingClientMessages` as `Network::MessageTokenizer` objects over `\%rpackets`. CONFIRMED.
+
+### 4.2 Framing (message boundaries)
+
+- `Network::MessageTokenizer::readNext` (`src/Network/MessageTokenizer.pm:114–`) works on the connection's buffer. It returns undef when fewer than 2 bytes are buffered, reads the 2-byte switch with `getMessageID`, and looks up `$rpackets->{$switch}{length}` (lines 114–126). CONFIRMED.
+- Static length: if the buffer holds at least `length` bytes, the message is cut and typed `KNOWN_MESSAGE`. CONFIRMED (`MessageTokenizer.pm` around lines 150–160).
+- Variable length: when at least 4 bytes are buffered, the size is read as a little-endian 16-bit value at offset 2 (`unpack("v", substr($$buffer, 2, 2))`). If the buffer holds that many bytes, the message is returned as `KNOWN_MESSAGE`. CONFIRMED (around lines 170–180).
+- Otherwise the message is typed `UNKNOWN_MESSAGE` (fallthrough). A special case for account ID echoes is handled earlier in `readNext`. CONFIRMED.
+- Framing does not depend on handlers: the tokenizer decides the boundary from `%rpackets` alone. A switch with no entry in `%rpackets` has no length, so its boundary cannot be determined by this path. CONFIRMED by the code path; the exact fallback for unknown lengths was not traced further. PARTIALLY VERIFIED.
+
+### 4.3 Protocol class selection by serverType
+
+- `DirectConnection::checkConnection` (`src/Network/DirectConnection.pm:336`) creates the parser and sender when connecting: `Network::Receive->create($wrapper, $masterServer->{serverType})` and `Network::Send->create(...)` (lines 356–357). CONFIRMED.
+- `PacketParser::create` (`src/Network/PacketParser.pm:128–157`) calls `Settings::parseServerType($serverType)` to obtain `(mode, type, param)`, builds the class name `Network::Receive::<type>` (with optional `param` suffix), loads it with `eval("use $class;")`, instantiates it with `->new`, and sets `hook_prefix`, `net` and `serverType`. CONFIRMED.
+- `Settings::parseServerType` (`src/Settings.pm:356`) defaults to `ServerType0` when the value is empty. CONFIRMED.
+- Representative variant used below: `Network::Receive::ServerType0` (`src/Network/Receive/ServerType0.pm`), a subclass of `Network::Receive` (`use base qw(Network::Receive)`, line 17). CONFIRMED.
+- How the subclass fills `packet_list` (its per-switch handler table) was not traced in this pass. NOT VERIFIED.
+
+### 4.4 Parser and handlers
+
+- `PacketParser::new` (`PacketParser.pm:106–118`) initializes `packet_list`, `packet_lut` and `bytesProcessed`. CONFIRMED.
+- `PacketParser::process` (`PacketParser.pm:408`) loops over `$tokenizer->readNext(\$type)`. For `KNOWN_MESSAGE` it calls `getMessageID`, runs `parse_pre` (plugin hook prefix), checks `willMangle`/`mangle`, and calls `parse`. CONFIRMED.
+- `PacketParser::parse` (`PacketParser.pm:237`) looks up `$self->{packet_list}{$switch}`. If there is no handler it logs an unknown-switch warning and returns undef. Otherwise it decodes the fields described by the handler (`pack` format and variable names) and returns the argument hash. CONFIRMED.
+- Handlers then run as methods of the `Network::Receive` family, which update game state. `Network::Receive::parse` (`src/Network/Receive.pm:656`) is the entry point for that family. CONFIRMED.
+
+### 4.5 Representative flow: packet → state
+
+```
+socket bytes (DirectConnection::serverRecv)
+  → $incomingMessages (MessageTokenizer over %rpackets)        functions.pl:703 / MessageTokenizer.pm:114
+      boundary from length / 16-bit size                       (framing only, no handler)
+  → $packetParser->process                                     PacketParser.pm:408
+      → parse: packet_list{switch} → decode fields             PacketParser.pm:237
+      → Network::Receive handler (ServerType0 variant)         Receive.pm:656 / ServerType0.pm
+          → world state: Globals, ActorList, Field, $char
+```
+
+## 5. AI modes and where they condition execution
+
+- `AI::OFF` 0, `AI::MANUAL` 1, `AI::AUTO` 2 (`src/AI.pm:79–91`). `AI::state()` changes them and fires `AI_state_change`. CONFIRMED.
+- `CoreLogic::iterate` (`src/AI/CoreLogic.pm:50`) runs the prepare steps first: `processWipeOldActors`, `processActorAvoid`, `processGetPlayerInfo`, `processMisc`, `processReAddMissingPortals`, `processPortalRecording`. It then fires `AI_start` (line 71). CONFIRMED.
+- `return if AI::state() == AI::OFF()` (line 74). So with OFF, the decision steps below this line do not run, but the prepare steps above it run. CONFIRMED.
+- The manual section starts after line 74 (`##### MANUAL AI STARTS HERE #####`, around line 81). `processClientSuspend()` can return early from it (line 95 area). CONFIRMED.
+- Steps gated by `AUTO` (CONFIRMED): `processSitAuto` (line 114), `processAutoAttack` (line 115), the autopilot section that returns unless `AI::state() == AI::AUTO()` (line 150), and the escape branch (line 826).
+- Steps not gated by `AUTO` but run in the manual section: the `processTask` calls for `NPC`, `sitting`, `standing`, `teleport`, `route`, `move` (lines 94–129). Their gating is by `AI::state()` only where listed above. The route sequence therefore runs in the manual section regardless of `AUTO`. This is the core of the R1 point: turning AI off stops the decision steps after line 74, but it does not by itself stop `TaskManager` tasks, which run in `functions.pl:1077` whatever the AI state. CONFIRMED.
+- `TaskManager::iterate` does not read `AI::state()`. CONFIRMED by its body.
+
+## 6. Actors and the world-state path
 
 - `src/Actor.pm` (1004 lines) is the base class for actors. Subclasses are listed in its header: `Actor::Monster`, `Actor::Player`, `Actor::You`, `Actor::Item`, `Actor::Pet`, `Actor::Party`, `Actor::NPC`, `Actor::Portal`. CONFIRMED.
-- `Actor::get` (118) and `Actor::getByName` (152) query the actor lists. `Actor.pm:613` schedules a `Task::Timeout`. CONFIRMED.
-- How actors are created and removed (which packet handlers do it, and how identity is keyed) is NOT verified in this pass. Listed as a known limitation.
+- Collections are `ActorList` objects. `ActorList::add` (`src/ActorList.pm:94`) checks the actor type and indexes the actor by ID. CONFIRMED.
 
-## 6. Networking and packet dispatch
+### 6.1 Example lifecycle of a monster
 
-- Transport: `src/Network/DirectConnection.pm`: `serverConnect` (134), `serverSend` (178), `serverRecv` (198), `serverDisconnect` (231), `clientSend` (292), `clientRecv` (307), `getState` (263), `setState` (267), `serverAlive` (102), `clientAlive` (282). CONFIRMED.
-- Framing: `src/Network/MessageTokenizer.pm`: `add` (53), `readNext` (114), `slicePacket` (185), `getMessageID` (88). CONFIRMED.
-- Dispatch: `src/Network/PacketParser.pm`:
-  - `process` (408) loops over `$tokenizer->readNext`, calls `parse_pre` hooks, `willMangle`/`mangle`, then `parse`. CONFIRMED.
-  - `parse` (237) looks up `$self->{packet_list}{$switch}` and warns on unknown switches. CONFIRMED.
-  - `packet_list` is the per-parser handler table, keyed by switch ID. Which variant fills it for a given server is NOT verified in this pass.
-- Receive-side variants: 42 files under `src/Network/Receive/` (`ServerType*`, `kRO`, `ROla`, `Sakray`, `Zero`, and `Distfiles`). `src/Network/Receive.pm` (13269 lines) contains the handler methods, including `parse` (656) and character list handling. CONFIRMED.
-- Send-side variants: 42 files under `src/Network/Send/`, and `src/Network/Send.pm` (3684 lines). CONFIRMED.
-- Proxy modes: `src/Network/XKore.pm`, `XKore2.pm`, `XKoreProxy.pm`, `ClientReceive.pm`. CONFIRMED (presence).
-- The per-variant switch-ID tables (`packet_list` contents) were not enumerated. This is a known limitation.
+1. **Reception.** A message for an actor reaches `Network::Receive`. `actor_display` (`src/Network/Receive.pm:1964`) is the handler that shows an actor. The packet-to-handler mapping was confirmed by `PacketParser::parse` (section 4.4). CONFIRMED.
+2. **Identification or creation.** Inside `actor_display`, the actor is looked up by ID in the actor lists and created when absent. The exact branch lines were not re-verified in this pass. PARTIALLY VERIFIED.
+3. **Registration.** The new actor is added to the monster collection with `ActorList::add` (`ActorList.pm:94`). CONFIRMED for `add`; the call site inside `actor_display` is NOT VERIFIED line by line.
+4. **State update.** Later packets update fields such as position and HP on the same object. The update handlers were not enumerated. NOT VERIFIED.
+5. **Removal or disappearance.** `actor_died_or_disappeared` (`Receive.pm:2524`) handles death, disappearance and teleport, as the handler name implies. The branch structure was not traced. PARTIALLY VERIFIED.
 
-## 7. Fields, routing and pathfinding
+### 6.2 Map change
+
+- `map_change` (`Receive.pm:7692`) and `map_changed` (`Receive.pm:7762`) handle a map change. CONFIRMED (presence and names).
+- `map_change` sets the new field, updates the character position and signals AI sequences through `AI::mapChanged` (`AI.pm:173`) and per-task `mapChanged` methods. Effects: navigation objectives that refer to the previous map are invalidated; `Task::Route` and `MapRoute` expose `mapChanged` (`Route.pm:984`). CONFIRMED for `mapChanged` presence; the full set of invalidated state was not enumerated. PARTIALLY VERIFIED.
+- Actor identity across a map change is not defined by the map name alone in this pass; it depends on which lists are cleared. NOT VERIFIED.
+
+## 7. Timing and recovery
+
+Four distinct clocks. They are not the same and should not be compared directly.
+
+| Mechanism | Where | Value / rule |
+|---|---|---|
+| Main-loop cycle | `Interface::mainLoop` (`Interface.pm:72`) | `usleep($config{sleepTime} || 10000)` per cycle, default 10 ms (`control/config.txt:417`), plus work time |
+| AI evaluation | `functions.pl:1061` | runs when `timeOut($timeout{ai})` (`control/timeouts.txt:30`, `ai 1`), `IN_GAME` and `serverAlive` |
+| Task iteration | `functions.pl:1077` | every cycle for each active task, regardless of AI evaluation timeout |
+| Operation timeouts | per task, e.g. `Task::Move` (`Move.pm:88–90`) | `ai_move_retry` 0.5 s (resend interval), `ai_move_giveup` 3 s (give up) |
+
+- Resend and completion: a `Task::Move` resends after its retry time and gives up after its giveup time. The move's completion is by position (arrival), not by the send. CONFIRMED for the timer fields; the position-check logic was not re-traced in this pass. PARTIALLY VERIFIED.
+- Disconnection and recovery: `DirectConnection::checkConnection` (`DirectConnection.pm:336`) handles the NOT_CONNECTED state, connect retries through `$timeout_ex{'master'}`, and clears `$incomingMessages` before reconnecting (lines 336–362). The full state machine (in-game disconnect, reconnect, character re-selection) was not traced. PARTIALLY VERIFIED.
+- No benchmarks were run for this section. The values above are configured defaults, not measurements.
+
+## 8. Fields, routing and pathfinding
 
 - `src/Field.pm` (943 lines): `new` (167), `loadFile` (553), `loadWeightMap` (657), `loadDistanceMap` (725), `loadByName` (810), `getCellInfo` (280), `isWalkable` (320), `getBlockWeight` (355), `closestWalkableSpot` (374), `checkLOS` (442), `canAttack` (462), `checkPathFree` (483), `canMove` (494). CONFIRMED.
 - Field data files live in `fields/*.fld2.gz`. CONFIRMED.
@@ -95,58 +190,63 @@ Dynamic hook names built at runtime (for example `load_` and `pos_load_` prefixe
 - `src/Task/Route.pm` (990 lines) builds paths with `PathFinding` (`new PathFinding()` at line 955) and tracks route state (`getRoute` 890, `setMove` 774). CONFIRMED.
 - `src/Task/MapRoute.pm` (1155 lines) and `src/Task/CalcMapRoute.pm` (1592 lines) handle map-level routing and portal use. CONFIRMED.
 
-## 8. Configuration and data files
+## 9. Configuration and data files
 
-- `src/Settings.pm`: `MODINIT` (146), `parseArguments` (169), `parseInterfaceName` (282), `update_log_filenames` (327). CONFIRMED.
-- `src/FileParsers.pm` (2213 lines) parses `control/`, `tables/`, and `fields/` files. Examples: `parseConfigFile` (486), `parseMonControl` (934), `parseShopControl` (737), `parsePortals` (972), `parseResponses` (1177), `parseRecvpackets` (1319), `parseSectionedFile` (1345), `writeDataFileIntact` (1849). CONFIRMED.
+- `src/Settings.pm`: `MODINIT` (146), `parseArguments` (169), `parseInterfaceName` (282), `parseServerType` (356), `update_log_filenames` (327). CONFIRMED.
+- `src/FileParsers.pm` (2213 lines) parses `control/`, `tables/`, `fields/` files. Examples: `parseConfigFile` (486), `parseMonControl` (934), `parseShopControl` (737), `parsePortals` (972), `parseResponses` (1177), `parseRecvpackets` (1319), `parseSectionedFile` (1345), `writeDataFileIntact` (1849). CONFIRMED.
 - `control/` contains files such as `config.txt`, `mon_control.txt`, `items_control.txt`, `shop.txt`, `responses.txt`, `timeouts.txt`, `routeweights.txt`. CONFIRMED.
 - `src/Commands.pm` (`initHandlers` 55, `run` 883, `register` 954) dispatches console commands. CONFIRMED.
 
-## 9. Plugins
+## 10. Plugins
 
 - `src/Plugins.pm` (554 lines): `load`, `loadAll`, `unload`, `reload`, `register` (355), `addHook` (416), `delHook` (475), `callHook` (534), `hasHook` (549). CONFIRMED.
-- 482 `callHook` call sites (excluding comments) and 341 unique literal hook names. CONFIRMED.
+- Hook counts: 482 textual `callHook` occurrences (excluding comment lines), 341 unique literal names. The number of hooks actually executed was not measured. CONFIRMED for the textual counts.
 - Hook sites include `functions.pl` (`start`, `start2`, `start3`, `mainLoop_pre`, `mainLoop_post`, `packet_mapChange`, `initialized`), `Misc.pm` (`configModify`, `setTimeout`, `objectAdded`, `objectRemoved`, `changed_status`, item removal hooks, `ai_check_Aggressiveness`), and AI/Network modules. CONFIRMED.
 - `plugins/` contains 29 entries. CONFIRMED.
 - Hook arguments are passed as hashrefs or positional values; there is no declared hook schema. CONFIRMED.
 
-## 10. Native XS routines
+## 11. Native XS routines
 
 - Loader: `src/XSTools.pm` (`bootModule`, line 419). CONFIRMED.
 - Modules booted via `XSTools::bootModule`: `FastUtils` (`src/FastUtils.pm:20`), `Translation` (`src/Translation.pm:33`), `Network::PaddedPackets` (`src/Network/PaddedPackets.pm:24`), `Utils::Benchmark` (`src/Utils/Benchmark.pm:62`), `Utils::Unix` (`src/Utils/Unix.pm:25`), `Utils::Win32` (`src/Utils/Win32.pm:23`), `PathFinding` (`src/Utils/PathFinding.pm:35`). CONFIRMED.
-- XS sources under `src/auto/XSTools/`: `PathFinding/PathFinding.xs`, `misc/fastutils.xs`, `misc/misc.xs`, `PaddedPackets/PaddedPackets.xs`, `Translation/Translation.xs`, `unix/unix.xs`, `unix/consoleui-perl.xs`, `win32/wrapper.xs`, plus C sources in `utils/` (rijndael, aes-cfb, whirlpool) and `PaddedPackets/Algorithms/` (snefru, misty1, cast, safer, feal8, rmd128, and others). CONFIRMED.
-- Licensing and provenance of the third-party cryptographic and hash sources (`utils/`, `PaddedPackets/Algorithms/`) must be reviewed under F02 before any reuse (D21, D37).
+- XS sources under `src/auto/XSTools/`: `PathFinding/PathFinding.xs`, `misc/fastutils.xs`, `misc/misc.xs`, `PaddedPackets/PaddedPackets.xs`, `Translation/Translation.xs`, `unix/unix.xs`, `unix/consoleui-perl.xs`, `win32/wrapper.xs`, plus C sources in `utils/` (rijndael, aes-cfb, whirlpool) and `PaddedPackets/Algorithms/`. CONFIRMED.
+- Licensing and provenance of the third-party cryptographic and hash sources must be reviewed under F02 before any reuse (D21, D37).
 
-## 11. Interfaces
+## 12. Interfaces
 
 - `src/Interface.pm` (`loadInterface` 48, `mainLoop` 72, `iterate` 91, `query` 118). Implementations: `src/Interface/Console.pm`, `Socket.pm`, `Tk.pm`, `Vx.pm`, `Wx.pm`, `Win32.pm`. CONFIRMED.
 
-## Cross-module dependency graph (CONFIRMED by call sites)
+## Cross-module graph (summary)
 
 ```
 openkore.pl → functions.pl::mainLoop
-  ├─ Plugins::callHook('mainLoop_pre')                  (functions.pl:79)
-  ├─ mainLoop_initialized                               (functions.pl:985)
-  │    ├─ $net (DirectConnection) ⇄ $packetParser (PacketParser → Receive variants)
-  │    │        └─ handlers mutate Globals + Actor lists + Field
-  │    ├─ $messageSender (Send variants) → $net
-  │    ├─ AI::CoreLogic::iterate  (only if IN_GAME && serverAlive && timeout)
-  │    │        └─ AI.pm action queue; may call $taskManager->add   (CoreLogic.pm:3984)
-  │    ├─ $taskManager->iterate   (functions.pl:1077)
-  │    │        └─ Task::* (Route, MapRoute, UseSkill, …) → PathFinding (XS), Field
+  ├─ Plugins hook 'mainLoop_pre'                                (functions.pl:79)
+  ├─ mainLoop_initialized                                       (functions.pl:985)
+  │    ├─ $net (DirectConnection) ⇄ $packetParser (PacketParser → Receive variant)  §4
+  │    │        └─ handlers mutate Globals, ActorList, Field, $char                 §6
+  │    ├─ $messageSender (Send variant) → $net
+  │    ├─ AI::CoreLogic::iterate   (IN_GAME && serverAlive && $timeout{ai})         §5
+  │    │        └─ processTask(route|move|…) on $char                                §3.1
+  │    │              └─ Task::Route / MapRoute → WithSubtask → Task::Move → PathFinding (XS), Field
+  │    ├─ AI::SlaveManager::iterate
+  │    ├─ $taskManager->iterate  (functions.pl:1077, every cycle)                  §3.2
+  │    │        └─ registered Task::* (Timeout, UseSkill, TalkNPC, …)
   │    └─ $bus->iterate
-  └─ Plugins::callHook('mainLoop_post')
-Globals (%config, $char, $field, $net, $taskManager, %timeout, …) are read and written across all of the above.
-Settings / FileParsers feed %config, control/tables/fields data into Globals.
-Commands.pm and Interface/* call into Commands, Settings, and TaskManager.
+  └─ Plugins hook 'mainLoop_post'
+Globals (%config, $char, $field, $net, $taskManager, %timeout, %rpackets, …) are read and written across all of the above (§2).
+Settings / FileParsers feed %config, control/tables/fields data and %rpackets into Globals (§9, §4.1).
 ```
 
-This is a graph, not a linear pipeline. The AI and Task layers share state and both are called from `mainLoop_initialized`.
+The graph is not linear. The AI sequence path (§3.1) and the TaskManager path (§3.2) are independent in the loop and both are reached from `mainLoop_initialized`.
 
 ## Known limitations
 
-- Per-variant switch-ID tables (`packet_list` contents for each Receive/Send variant) are not enumerated.
-- Runtime-built hook names (e.g. `load_`, `pos_load_`) are not enumerated.
-- `Receive.pm` handler-by-handler detail and actor creation/removal paths were not mapped; only the dispatch path is confirmed.
-- Line numbers are valid only for SHA `e8aa14c1eecf4341434845d77ebb92a3f8777e3e`.
-- Mapping of OpenKore modules to RustKore responsibilities is excluded; it belongs to F05 and needs approval.
+- Per-variant switch-ID tables (`packet_list` contents per Receive/Send variant) are not enumerated. How `ServerType0` fills `packet_list` was not traced.
+- `actor_display`, `actor_died_or_disappeared` and `map_change` were located, but their branch-by-branch behaviour was not traced. Actor identity across map changes is not verified.
+- The mechanism that pushes a new route entry when stuck (named in a comment in `Actor::processTask`) was not located.
+- The framing fallback for switches with no `%rpackets` entry was not traced.
+- Runtime-built hook names (`load_`, `pos_load_`, `AI_pre/manual`, and similar) are not enumerated; executed hook counts were not measured.
+- The disconnect/reconnect state machine is not fully traced.
+- Timing values are configured defaults; no measurements were taken (no benchmarks in this task).
+- Line numbers apply only to SHA `e8aa14c1eecf4341434845d77ebb92a3f8777e3e`.
+- Mapping of OpenKore modules to RustKore responsibilities is excluded; it belongs to F05 and requires approval.
