@@ -64,7 +64,7 @@ OpenKore has two distinct ways that a task object runs. They share the `Task` ba
 - Stuck-route note: the comment in `processTask` says that `Route` can push a new AI sequence entry just before finishing when it is stuck, so the removal must not assume the top entry is still the same. This is a comment in the code; the push call was not located in `Task/Route.pm` in this pass. NOT VERIFIED for the mechanism itself.
 - Subtasks: `Task::WithSubtask::setSubtask` (`src/Task/WithSubtask.pm:176–203`) requires that no subtask is set, activates the subtask and, when `ST_manageMutexes` is set, mirrors the subtask's mutexes onto the parent through `onMutexesChanged`. CONFIRMED.
 - `Task::MapRoute` and `Task::Route` both use `WithSubtask` (`src/Task/MapRoute.pm:27`, `src/Task/Route.pm:28`). MapRoute computes the map-level path (`CalcMapRoute` and portal steps) and hands the local segments to `Route`/`Move` as subtasks. The exact subtask-creation call sites in `MapRoute.pm` were not enumerated. PARTIALLY VERIFIED.
-- `Task::Move` (`src/Task/Move.pm`) uses retry and giveup timers: `ai_move_retry` (default 0.5 s) and `ai_move_giveup` (default 3 s) (lines 88–90), with `iterate` at line 130 and timeout handling at lines 153–156. CONFIRMED.
+- `Task::Move` (`src/Task/Move.pm`) uses retry and giveup timers. The shipped configuration sets `ai_move_retry 0.4` and `ai_move_giveup 1.2` (`control/timeouts.txt:33–34`). The constructor (lines 88–90) takes the first defined value in this order: explicit task argument (`retryTime` / `giveupTime`), then `$timeout{ai_move_retry|ai_move_giveup}{timeout}`, then the fallback 0.5 s / 3 s. `iterate` is at line 130. CONFIRMED.
 
 ### 3.2 Registered path: TaskManager arbitration
 
@@ -176,11 +176,12 @@ Four distinct clocks. They are not the same and should not be compared directly.
 | Main-loop cycle | `Interface::mainLoop` (`Interface.pm:72`) | `usleep($config{sleepTime} || 10000)` per cycle, default 10 ms (`control/config.txt:417`), plus work time |
 | AI evaluation | `functions.pl:1061` | runs when `timeOut($timeout{ai})` (`control/timeouts.txt:30`, `ai 1`), `IN_GAME` and `serverAlive` |
 | Task iteration | `functions.pl:1077` | every cycle for each active task, regardless of AI evaluation timeout |
-| Operation timeouts | per task, e.g. `Task::Move` (`Move.pm:88–90`) | `ai_move_retry` 0.5 s (resend interval), `ai_move_giveup` 3 s (give up) |
+| Operation timeouts | per task, e.g. `Task::Move` (`Move.pm:88–90`) | shipped config `ai_move_retry` 0.4 s (resend interval), `ai_move_giveup` 1.2 s (give up); constructor fallbacks 0.5 s / 3 s used only when neither the argument nor the config is set |
 
-- Resend and completion: a `Task::Move` resends after its retry time and gives up after its giveup time. The move's completion is by position (arrival), not by the send. CONFIRMED for the timer fields; the position-check logic was not re-traced in this pass. PARTIALLY VERIFIED.
+- Resend and completion: `Task::Move::iterate` (`Move.pm:130`) resends the move on each retry tick, and sets an error after the giveup time (`TOO_LONG`). CONFIRMED.
+- Completion predicate (`Move.pm:146–147`): the task is done when `$actor->{time_move} > $self->{start_time}` and `$actor->{pos_to}` equals the requested `(x, y)`. `pos_to` is the destination the server reported, so this is movement acknowledgement toward the target, not confirmed arrival at the target. Arrival is not confirmed by this predicate. CONFIRMED. A map change (`mapChanged`) also ends the move. CONFIRMED.
 - Disconnection and recovery: `DirectConnection::checkConnection` (`DirectConnection.pm:336`) handles the NOT_CONNECTED state, connect retries through `$timeout_ex{'master'}`, and clears `$incomingMessages` before reconnecting (lines 336–362). The full state machine (in-game disconnect, reconnect, character re-selection) was not traced. PARTIALLY VERIFIED.
-- No benchmarks were run for this section. The values above are configured defaults, not measurements.
+- No benchmarks were run for this section. The values above are the shipped configuration or constructor fallbacks, not measurements.
 
 ## 8. Fields, routing and pathfinding
 
@@ -247,6 +248,6 @@ The graph is not linear. The AI sequence path (§3.1) and the TaskManager path (
 - The framing fallback for switches with no `%rpackets` entry was not traced.
 - Runtime-built hook names (`load_`, `pos_load_`, `AI_pre/manual`, and similar) are not enumerated; executed hook counts were not measured.
 - The disconnect/reconnect state machine is not fully traced.
-- Timing values are configured defaults; no measurements were taken (no benchmarks in this task).
+- Timing values are the shipped configuration (`control/timeouts.txt`) or constructor fallbacks; no measurements were taken (no benchmarks in this task).
 - Line numbers apply only to SHA `e8aa14c1eecf4341434845d77ebb92a3f8777e3e`.
 - Mapping of OpenKore modules to RustKore responsibilities is excluded; it belongs to F05 and requires approval.
