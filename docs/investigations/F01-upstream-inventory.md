@@ -105,11 +105,14 @@ per main-loop cycle:
 
 ### 4.2 Framing (message boundaries)
 
-- `Network::MessageTokenizer::readNext` (`src/Network/MessageTokenizer.pm:114–`) works on the connection's buffer. It returns undef when fewer than 2 bytes are buffered, reads the 2-byte switch with `getMessageID`, and looks up `$rpackets->{$switch}{length}` (lines 114–126). CONFIRMED.
-- Static length: if the buffer holds at least `length` bytes, the message is cut and typed `KNOWN_MESSAGE`. CONFIRMED (`MessageTokenizer.pm` around lines 150–160).
-- Variable length: when at least 4 bytes are buffered, the size is read as a little-endian 16-bit value at offset 2 (`unpack("v", substr($$buffer, 2, 2))`). If the buffer holds that many bytes, the message is returned as `KNOWN_MESSAGE`. CONFIRMED (around lines 170–180).
-- Otherwise the message is typed `UNKNOWN_MESSAGE` (fallthrough). A special case for account ID echoes is handled earlier in `readNext`. CONFIRMED.
-- Framing does not depend on handlers: the tokenizer decides the boundary from `%rpackets` alone. A switch with no entry in `%rpackets` has no length, so its boundary cannot be determined by this path. CONFIRMED by the code path; the exact fallback for unknown lengths was not traced further. PARTIALLY VERIFIED.
+- `Network::MessageTokenizer::readNext` (`src/Network/MessageTokenizer.pm:114`) works on the connection's buffer. It returns `undef` when fewer than 2 bytes are buffered (line 118), reads the 2-byte switch with `getMessageID`, and reads `$size = $rpackets->{$switch}{length}` (lines 119–126). CONFIRMED.
+- Branches, in order (CONFIRMED):
+  1. **Account-ID echo** (`$nextMessageMightBeAccountID` set, line 131): needs 4 buffered bytes. If the first 4 bytes equal the account ID, they are consumed and the type is `ACCOUNT_ID`; otherwise the function recurses (line 145–146). With fewer than 4 bytes it returns `undef` and leaves the buffer untouched (line 150–151).
+  2. **Static length** (`$size > 1`, line 154): if the buffer holds at least `$size` bytes, the message is cut, typed `KNOWN_MESSAGE`. If not, it returns `undef` and the buffer is not consumed. This is an incomplete packet, not an unknown one.
+  3. **Variable length** (`$size == 0` or `$size == -1`, the old-Kore and packet-extractor-v3 conventions): needs 4 buffered bytes to read the 16-bit size at offset 2 (`unpack("v", substr($$buffer, 2, 2))`). If the buffer holds that many bytes, the message is cut and typed `KNOWN_MESSAGE`. Otherwise it returns `undef` without consuming (line 197 area).
+  4. **Unsupported length** (`else`, line 176): taken when `$size` is undefined (switch not in `%rpackets`) or when `$size` is `1` or another value not covered above. It consumes the entire remaining buffer (`$result = $$buffer; $self->{buffer} = ''`) and types it `UNKNOWN_MESSAGE` (lines 177–179). CONFIRMED.
+- Consequence: a known packet split across TCP reads is held until complete (branches 2 and 3). `UNKNOWN_MESSAGE` only applies to branch 4, which discards the whole buffer. The framing layer therefore does not skip an unknown packet with a trusted length; it drops the buffer. PARTIALLY VERIFIED for the consequences in the upstream callers.
+- Framing does not depend on handlers: the boundary is decided from `%rpackets` alone.
 
 ### 4.3 Protocol class selection by serverType
 
@@ -245,7 +248,7 @@ The graph is not linear. The AI sequence path (§3.1) and the TaskManager path (
 - Per-variant switch-ID tables (`packet_list` contents per Receive/Send variant) are not enumerated. How `ServerType0` fills `packet_list` was not traced.
 - `actor_display`, `actor_died_or_disappeared` and `map_change` were located, but their branch-by-branch behaviour was not traced. Actor identity across map changes is not verified.
 - The mechanism that pushes a new route entry when stuck (named in a comment in `Actor::processTask`) was not located.
-- The framing fallback for switches with no `%rpackets` entry was not traced.
+- Caller behaviour after `UNKNOWN_MESSAGE` (branch 4 of `readNext`, which discards the buffer) was not traced past `PacketParser::process`.
 - Runtime-built hook names (`load_`, `pos_load_`, `AI_pre/manual`, and similar) are not enumerated; executed hook counts were not measured.
 - The disconnect/reconnect state machine is not fully traced.
 - Timing values are the shipped configuration (`control/timeouts.txt`) or constructor fallbacks; no measurements were taken (no benchmarks in this task).
